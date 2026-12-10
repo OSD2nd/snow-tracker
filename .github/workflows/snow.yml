@@ -1,0 +1,62 @@
+name: Snow check
+on:
+  schedule:
+    # every 3 hours: station readings each run; weather models re-fetched about every 6 h
+    - cron: "23 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      backfill_days:
+        description: "Also back-fill this many past days of forecasts and station data (blank = normal run)"
+        default: ""
+  push:
+    branches: [main]
+    paths-ignore: ["data/**", "README.md"]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: snow-check
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Keep the model forecasts between runs
+        uses: actions/cache@v4
+        with:
+          path: .cache/forecasts
+          key: forecasts-${{ github.run_id }}
+          restore-keys: forecasts-
+      - name: Back-fill past days
+        if: github.event.inputs.backfill_days != ''
+        run: |
+          python backfill.py obs ${{ github.event.inputs.backfill_days }}
+          python backfill.py forecasts ${{ github.event.inputs.backfill_days }}
+      - name: Read stations, fetch forecasts, score
+        run: python run.py
+      - name: Save data
+        run: |
+          git config user.name "snow-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/ docs/data.json
+          if git diff --staged --quiet; then exit 0; fi
+          git commit -q -m "Update snow data"
+          for i in 1 2 3 4; do
+            git pull --rebase --autostash -X theirs origin main && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 5))
+          done
+          exit 1
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: docs}
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snow Forecast Tracker</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink2: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --ring: rgba(11,11,11,0.10);
+  --s1: #257de0; --s2: #f47230; --actual: #191919;
+  --q0: #f3f7fd; --q1: #cce3fd; --q2: #9dc8f7; --q3: #6aabf1; --q4: #338ced; --q5: #2370cd; --q6: #0f4a96;
+  --good: #006c10; --warn-ink: #8a5a00;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c;
+    --grid: #303030; --axis: #474747; --ring: rgba(255,255,255,0.10);
+    --s1: #338ced; --s2: #e76624; --actual: #efefef;
+    --q0: #1d2430; --q1: #0e3d7e; --q2: #0f4a96; --q3: #1757ac; --q4: #1b64be; --q5: #338ced; --q6: #84b9f3;
+    --good: #53c556; --warn-ink: #f2c14e;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c;
+  --grid: #303030; --axis: #474747; --ring: rgba(255,255,255,0.10);
+  --s1: #338ced; --s2: #e76624; --actual: #efefef;
+  --q0: #1d2430; --q1: #0e3d7e; --q2: #0f4a96; --q3: #1757ac; --q4: #1b64be; --q5: #338ced; --q6: #84b9f3;
+  --good: #53c556; --warn-ink: #f2c14e;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { padding: 14px 16px 6px; max-width: 1200px; margin: 0 auto; }
+h1 { font-size: 20px; margin: 0; }
+.sub { color: var(--ink2); font-size: 13px; }
+nav { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+nav button, .seg button, select { font: inherit; font-size: 13px; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--ring); border-radius: 8px; padding: 5px 10px; cursor: pointer; }
+nav button[aria-pressed="true"], .seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.seg { display: inline-flex; gap: 0; }
+.seg button { border-radius: 0; margin-left: -1px; }
+.seg button:first-child { border-radius: 8px 0 0 8px; } .seg button:last-child { border-radius: 0 8px 8px 0; }
+.spacer { flex: 1; }
+main { max-width: 1200px; margin: 0 auto; padding: 8px 16px 40px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 12px 14px; cursor: pointer; }
+.card:hover, .card:focus-visible { outline: 2px solid var(--s1); outline-offset: -1px; }
+.card h2 { font-size: 16px; margin: 0; }
+.row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.big { font-size: 22px; font-weight: 650; }
+.muted { color: var(--ink2); font-size: 12.5px; }
+.panel { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 14px; margin-top: 12px; overflow-x: auto; }
+.panel h3 { margin: 0 0 4px; font-size: 15px; }
+table { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { padding: 5px 7px; text-align: center; white-space: nowrap; }
+th { color: var(--ink2); font-weight: 600; }
+td.src, th.src { text-align: left; }
+tbody tr { border-top: 1px solid var(--grid); }
+td.heat { border: 2px solid var(--surface); border-radius: 6px; min-width: 42px; }
+td.best { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink2); margin: 6px 0; }
+.key { display: inline-block; width: 16px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 5px; }
+.key.bar { height: 10px; border: 0; width: 10px; border-radius: 2px; }
+#tip { position: fixed; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--ring);
+  border-radius: 8px; padding: 7px 9px; font-size: 12.5px; box-shadow: 0 4px 16px rgba(0,0,0,.15); display: none; z-index: 9; max-width: 260px; }
+#tip b { font-weight: 700; }
+svg text { fill: var(--ink2); font-size: 11px; font-family: inherit; }
+a { color: var(--s1); }
+.back { margin-bottom: 6px; }
+.prose { max-width: 760px; }
+.prose h3 { margin-top: 18px; }
+.chip { font-size: 11.5px; border: 1px solid var(--ring); border-radius: 99px; padding: 1px 7px; color: var(--ink2); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Snow Forecast Tracker</h1>
+  <div class="sub" id="updated">Loading…</div>
+  <nav>
+    <button data-tab="forecast" aria-pressed="true">Forecast</button>
+    <button data-tab="accuracy" aria-pressed="false">Who's been right?</button>
+    <button data-tab="how" aria-pressed="false">How it works</button>
+    <span class="spacer"></span>
+    <span class="seg" id="elev" title="Which elevation the forecast is for">
+      <button data-v="b">Base</button><button data-v="m" aria-pressed="true">Mid</button><button data-v="t">Top</button>
+    </span>
+    <span class="seg" id="units"><button data-v="metric" aria-pressed="true">cm °C</button><button data-v="us">in °F</button></span>
+  </nav>
+</header>
+<main id="main"></main>
+<div id="tip" role="tooltip"></div>
+<script>
+"use strict";
+const S = { tab: "forecast", resort: null, elev: localStorage.elev || "m", units: localStorage.units || "metric", cmp: "ecmwf" };
+let DATA = null;
+const $ = (s, el = document) => el.querySelector(s);
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v; else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "style") el.style.cssText = v; else el.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  return el;
+}
+const SVGNS = "http://www.w3.org/2000/svg";
+function s(tag, attrs, ...kids) {
+  const el = document.createElementNS(SVGNS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) if (v != null) el.setAttribute(k, v);
+  for (const c of kids) if (c != null) el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  return el;
+}
+// ---------- units
+const us = () => S.units === "us";
+const snow = v => v == null ? "–" : us() ? (v / 2.54).toFixed(Math.abs(v) / 2.54 < 10 ? 1 : 0) : Math.round(v).toString();
+const snowU = () => us() ? "in" : "cm";
+const mm = v => v == null ? "–" : us() ? (v / 25.4).toFixed(2) : v.toFixed(v < 10 ? 1 : 0);
+const mmU = () => us() ? "in" : "mm";
+const temp = v => v == null ? "–" : (us() ? Math.round(v * 9 / 5 + 32) : Math.round(v)) + "°";
+const dtemp = v => v == null ? "–" : (us() ? (v * 9 / 5).toFixed(1) : v.toFixed(1)) + "°";
+const wind = v => v == null ? "–" : us() ? Math.round(v / 1.609) + " mph" : Math.round(v) + " km/h";
+const metres = v => v == null ? "–" : us() ? Math.round(v * 3.281).toLocaleString() + " ft" : Math.round(v).toLocaleString() + " m";
+const E = { b: "base", m: "mid", t: "top" };
+const dayName = d => new Date(d + "T12:00:00Z").toLocaleDateString(undefined, { weekday: "short", timeZone: "UTC" });
+const dayNum = d => new Date(d + "T12:00:00Z").toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
+const lbl = k => (DATA.labels[k] || { name: k }).name;
+// ---------- tooltip
+const tip = $("#tip");
+function showTip(ev, nodes) {
+  tip.replaceChildren(...nodes); tip.style.display = "block";
+  const r = tip.getBoundingClientRect();
+  let x = ev.clientX + 14, y = ev.clientY + 14;
+  if (x + r.width > innerWidth - 8) x = ev.clientX - r.width - 14;
+  if (y + r.height > innerHeight - 8) y = ev.clientY - r.height - 14;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+const hideTip = () => tip.style.display = "none";
+// ---------- shading for snow amounts (one hue, light -> dark)
+function shade(cm) {
+  if (cm == null) return "";
+  const steps = [0.5, 2, 5, 10, 20, 35];
+  let i = 0; while (i < steps.length && cm >= steps[i]) i++;
+  return `background: var(--q${i}); color: ${i >= 4 ? "#fff" : "var(--ink)"}`;
+}
+// ---------- helpers
+function srcOrder(keys) {
+  const order = ["mean", "nws", "ecmwf", "aifs", "gfs", "gem", "icon", "ukmo", "hrdps", "hrrr", "nbm"];
+  return order.filter(k => keys.includes(k)).concat(keys.filter(k => !order.includes(k)));
+}
+function modelRange(fc, pt) {
+  const xs = Object.entries(fc).filter(([k]) => k !== "mean" && k !== "nws").map(([, v]) => v[pt]).filter(v => v != null);
+  return xs.length ? [Math.min(...xs), Math.max(...xs)] : null;
+}
+const futureDays = r => r.days.filter(d => d.fc.mean || Object.keys(d.fc).length);
+
+// ---------- Forecast tab
+function viewGrid() {
+  const grid = h("div", { class: "grid" });
+  for (const r of DATA.resorts) {
+    const days = futureDays(r).slice(0, 7);
+    const tot = days.reduce((a, d) => a + ((d.fc.mean || {})[S.elev] || 0), 0);
+    const n = r.now || {};
+    grid.append(h("div", { class: "card", tabindex: 0, role: "button", "aria-label": `${r.name} details`,
+      onclick: () => go(r.id), onkeydown: e => (e.key === "Enter" || e.key === " ") && go(r.id) },
+      h("div", { class: "row" }, h("h2", {}, r.name), h("span", { class: "muted" }, r.region)),
+      h("div", { class: "row", style: "margin-top:4px" },
+        h("div", {}, h("span", { class: "big" }, snow(tot)), " ", h("span", { class: "muted" }, `${snowU()} next 7 days (${E[S.elev]}, consensus)`))),
+      miniBars(days),
+      h("div", { class: "muted" }, stationLine(r))));
+  }
+  return grid;
+}
+function stationLine(r) {
+  const n = r.now || {};
+  if (!n.time) return `Station: ${r.station.name} – no recent reading`;
+  const bits = [];
+  if (n.depth != null) bits.push(`depth ${snow(n.depth)} ${snowU()}`);
+  else if (n.swe != null) bits.push(`snow water ${mm(n.swe)} ${mmU()}`);
+  if (n.new24 != null) bits.push(`last 24 h +${snow(n.new24)} ${snowU()}${n.how24 === "est" ? " (est.)" : ""}`);
+  if (n.temp != null) bits.push(temp(n.temp));
+  return `${r.station.name}, ${metres(r.station.elev)}: ${bits.join(" · ")}`;
+}
+function miniBars(days) {
+  const W = 300, H = 92, top = 16, base = 70, bw = 26;
+  const vals = days.map(d => { const m = d.fc.mean || {}; return { d, v: m[S.elev], rg: modelRange(d.fc, S.elev) }; });
+  const max = Math.max(10, ...vals.map(x => x.rg ? x.rg[1] : x.v || 0));
+  const y = v => base - (v / max) * (base - top);
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": "Consensus snow by day, with the range across models" });
+  svg.append(s("line", { x1: 0, x2: W, y1: base, y2: base, stroke: "var(--axis)", "stroke-width": 1 }));
+  vals.forEach((x, i) => {
+    const cx = 22 + i * (W - 44) / Math.max(1, vals.length - 1);
+    if (x.rg && x.rg[1] > 0) svg.append(s("line", { x1: cx, x2: cx, y1: y(x.rg[0]), y2: y(x.rg[1]), stroke: "var(--ink2)", "stroke-width": 1.5, "stroke-linecap": "round" }));
+    if (x.v > 0.05) {
+      const hgt = Math.max(2, base - y(x.v));
+      svg.append(s("path", { d: roundTop(cx - bw / 2 + 6, base, bw - 12, hgt, 4), fill: "var(--s1)" }));
+    }
+    if (x.v >= 1) svg.append(s("text", { x: cx + 8, y: Math.max(11, y(x.v) - 3), "font-size": 10.5 }, snow(x.v)));
+    svg.append(s("text", { x: cx, y: base + 13, "text-anchor": "middle" }, dayName(x.d.day)));
+    const hit = s("rect", { x: cx - 20, y: 0, width: 40, height: H, fill: "transparent" });
+    hit.addEventListener("pointermove", ev => showTip(ev, [
+      h("div", {}, h("b", {}, `${dayName(x.d.day)} ${dayNum(x.d.day)}`), " · 6 am report"),
+      h("div", {}, h("b", {}, `${snow(x.v)} ${snowU()}`), " consensus"),
+      x.rg ? h("div", {}, `models: ${snow(x.rg[0])}–${snow(x.rg[1])} ${snowU()}`) : null]));
+    hit.addEventListener("pointerleave", hideTip);
+    svg.append(hit);
+  });
+  return svg;
+}
+function roundTop(x, base, w, hgt, r) {
+  r = Math.min(r, hgt, w / 2);
+  return `M${x},${base} V${base - hgt + r} Q${x},${base - hgt} ${x + r},${base - hgt} H${x + w - r} Q${x + w},${base - hgt} ${x + w},${base - hgt + r} V${base} Z`;
+}
+
+// ---------- Resort detail
+function viewResort(r) {
+  const wrap = h("div", {});
+  wrap.append(h("button", { class: "back", onclick: () => go(null) }, "← All resorts"));
+  wrap.append(h("div", { class: "row" }, h("h2", { style: "margin:0" }, r.name), h("span", { class: "muted" }, r.region)));
+  wrap.append(h("div", { class: "muted" }, `Base ${metres(r.elev.base)} · mid ${metres(r.elev.mid)} · top ${metres(r.elev.top)}. Days are the 24 hours ending at 6 am, like a morning snow report.`));
+
+  // forecast table
+  const days = futureDays(r).slice(0, 10);
+  const srcs = srcOrder([...new Set(days.flatMap(d => Object.keys(d.fc)))]);
+  const tbl = h("table", {});
+  tbl.append(h("thead", {}, h("tr", {}, h("th", { class: "src" }, `Snow (${snowU()}) at ${E[S.elev]}`),
+    ...days.map(d => h("th", {}, dayName(d.day), h("br"), h("span", { class: "muted" }, dayNum(d.day)))))));
+  const tb = h("tbody", {});
+  for (const k of srcs) {
+    const tr = h("tr", {}, h("td", { class: "src", title: (DATA.labels[k] || {}).note || "" }, k === "mean" ? h("b", {}, lbl(k)) : lbl(k)));
+    for (const d of days) {
+      const f = d.fc[k] || {};
+      const v = f[S.elev] != null ? f[S.elev] : (S.elev === "m" ? null : null);
+      const td = h("td", { class: "heat", style: shade(v) }, v == null ? "" : snow(v));
+      td.addEventListener("pointermove", ev => showTip(ev, [
+        h("div", {}, h("b", {}, lbl(k)), ` · ${dayName(d.day)} ${dayNum(d.day)}`),
+        h("div", {}, `base ${snow(f.b)} · mid ${snow(f.m)} · top ${snow(f.t)} ${snowU()}`),
+        f.p != null ? h("div", {}, `precip (water) at mid: ${mm(f.p)} ${mmU()}`) : null,
+        f.s != null ? h("div", {}, `at the station: ${snow(f.s)} ${snowU()}`) : null]));
+      td.addEventListener("pointerleave", hideTip);
+      tr.append(td);
+    }
+    tb.append(tr);
+  }
+  // ski-day weather
+  const wx = [["Top: low / high", d => { const x = (d.ski || {}).top; return x ? `${temp(x.tmin)} / ${temp(x.tmax)}` : "–"; }],
+              ["Mid: low / high", d => { const x = (d.ski || {}).mid; return x ? `${temp(x.tmin)} / ${temp(x.tmax)}` : "–"; }],
+              ["Top: max gust", d => { const x = (d.ski || {}).top; return x ? wind(x.gust) : "–"; }],
+              ["Freezing level", d => { const x = (d.ski || {}).mid; return x && x.fz != null ? metres(Math.round(x.fz / 50) * 50) : "–"; }],
+              ["Rain at base", d => { const x = (d.ski || {}).base; return x && x.rain >= 0.5 ? `${mm(x.rain)} ${mmU()}` : ""; }]];
+  tb.append(h("tr", {}, h("td", { class: "src", colspan: days.length + 1, style: "padding-top:12px" }, h("b", {}, "Ski-day weather"), h("span", { class: "muted" }, " 8 am–4 pm, consensus"))));
+  for (const [name, f] of wx) tb.append(h("tr", {}, h("td", { class: "src muted" }, name), ...days.map(d => h("td", {}, f(d)))));
+  tbl.append(tb);
+  wrap.append(h("div", { class: "panel" }, h("h3", {}, "Forecasts side by side"),
+    h("div", { class: "muted" }, "Each weather model's snow for that 6 am report. Darker = more snow. Hover a cell for base/mid/top."), tbl));
+
+  // forecast vs actual
+  wrap.append(historyPanel(r));
+  wrap.append(accPanel(r.acc, `How each forecast did at ${r.name}`, r));
+  return wrap;
+}
+
+function historyPanel(r) {
+  const panel = h("div", { class: "panel" });
+  const rec = r.recent.filter(x => x.act && x.act.new_cm != null);
+  panel.append(h("h3", {}, "Forecast vs. measured, last 4 weeks"));
+  panel.append(h("div", { class: "muted" }, `Measured at ${r.station.name} (${metres(r.station.elev)}, ${r.station.km} km from the resort). Forecasts are for that station's spot and height, made the morning before.`));
+  if (!rec.length) { panel.append(h("p", { class: "muted" }, "No measured days yet.")); return panel; }
+  const srcs = srcOrder([...new Set(rec.flatMap(x => Object.keys(x.fc)))]).filter(k => k !== "mean");
+  if (!srcs.length) srcs.push("ecmwf");
+  if (!srcs.includes(S.cmp)) S.cmp = srcs[0];
+  const sel = h("select", { "aria-label": "Compare with", onchange: e => { S.cmp = e.target.value; render(); } },
+    ...srcs.map(k => h("option", { value: k, selected: k === S.cmp ? "" : null }, lbl(k))));
+  panel.append(h("div", { class: "legend" },
+    h("span", {}, h("span", { class: "key bar", style: "background:var(--actual)" }), "Measured new snow"),
+    h("span", {}, h("span", { class: "key", style: "border-color:var(--s1)" }), "Consensus, morning before"),
+    h("span", {}, h("span", { class: "key", style: "border-color:var(--s2); border-top-style:dashed" }), sel, " morning before")));
+  const W = Math.max(560, rec.length * 26 + 60), H = 210, L = 34, B = 180, T = 12;
+  const f1 = (x, k) => ((x.fc[k] || {})["1"]);
+  const max = Math.max(5, ...rec.map(x => Math.max(x.act.new_cm || 0, f1(x, "mean") || 0, f1(x, S.cmp) || 0)));
+  const step = (W - L - 10) / rec.length;
+  const X = i => L + step * (i + 0.5), Y = v => B - (v / max) * (B - T);
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", "aria-label": "Measured snow per day with forecasts" });
+  const ticks = niceTicks(max);
+  for (const t of ticks) {
+    svg.append(s("line", { x1: L, x2: W - 6, y1: Y(t), y2: Y(t), stroke: t ? "var(--grid)" : "var(--axis)" }));
+    svg.append(s("text", { x: L - 5, y: Y(t) + 4, "text-anchor": "end" }, snow(t)));
+  }
+  rec.forEach((x, i) => {
+    const v = x.act.new_cm;
+    if (v > 0.05) svg.append(s("path", { d: roundTop(X(i) - step * 0.3, B, step * 0.6, Math.max(2, B - Y(v)), 4), fill: "var(--actual)", opacity: x.act.how === "est" ? 0.55 : 0.9 }));
+    if (i % Math.ceil(rec.length / 14) === 0) svg.append(s("text", { x: X(i), y: B + 14, "text-anchor": "middle" }, dayNum(x.day)));
+  });
+  for (const [k, color, dash] of [["mean", "var(--s1)", null], [S.cmp, "var(--s2)", "5 4"]]) {
+    let d = "", pen = false;
+    rec.forEach((x, i) => { const v = f1(x, k); if (v == null) { pen = false; return; } d += (pen ? "L" : "M") + X(i) + "," + Y(v); pen = true; });
+    svg.append(s("path", { d, fill: "none", stroke: color, "stroke-width": 2, "stroke-dasharray": dash, "stroke-linejoin": "round" }));
+    rec.forEach((x, i) => { const v = f1(x, k); if (v != null) svg.append(s("circle", { cx: X(i), cy: Y(v), r: 3, fill: color, stroke: "var(--surface)", "stroke-width": 1.5 })); });
+  }
+  rec.forEach((x, i) => {
+    const hit = s("rect", { x: X(i) - step / 2, y: 0, width: step, height: H, fill: "transparent" });
+    hit.addEventListener("pointermove", ev => showTip(ev, [
+      h("div", {}, h("b", {}, `${dayName(x.day)} ${dayNum(x.day)}`), " · 6 am report"),
+      h("div", {}, h("b", {}, `${snow(x.act.new_cm)} ${snowU()}`), ` measured${x.act.how === "est" ? " (estimated from snow water)" : x.act.how === "depth" ? " (rise in depth)" : ""}`),
+      x.act.precip != null ? h("div", {}, `precip ${mm(x.act.precip)} ${mmU()} · ${temp(x.act.tmin)} to ${temp(x.act.tmax)}`) : null,
+      h("div", {}, h("span", { class: "key", style: "border-color:var(--s1)" }), h("b", {}, snow(f1(x, "mean"))), " consensus"),
+      h("div", {}, h("span", { class: "key", style: "border-color:var(--s2)" }), h("b", {}, snow(f1(x, S.cmp))), " " + lbl(S.cmp)),
+      h("div", { class: "muted" }, "3 days before: consensus " + snow((x.fc.mean || {})["3"]))]));
+    hit.addEventListener("pointerleave", hideTip);
+    svg.append(hit);
+  });
+  panel.append(svg);
+  if (rec.some(x => x.act.how === "est")) panel.append(h("div", { class: "muted" }, "Faded bars: this station weighs snow water but has no depth sensor; snow is estimated from the water gained and the temperature."));
+  return panel;
+}
+function niceTicks(max) {
+  const step = [1, 2, 5, 10, 20, 25, 50].find(s => max / s <= 5) || 100;
+  const out = []; for (let v = 0; v <= max + 1e-9; v += step) out.push(v); return out;
+}
+
+// accuracy table: rows = sources, cols = leads
+function accPanel(acc, title, r) {
+  const panel = h("div", { class: "panel" }, h("h3", {}, title));
+  if (!acc || !Object.keys(acc).length) { panel.append(h("p", { class: "muted" }, "Not enough finished days yet: this fills in as forecasts are checked against the station.")); return panel; }
+  panel.append(h("div", { class: "muted" }, `Typical miss in ${snowU()} of snow per day (lower is better), by how many days ahead the forecast was made. Underlined = best in that column. "Lean" shows whether a forecast tends to say too much (+) or too little (−). Big days = ${snow(DATA.big_cm)}+ ${snowU()} measured.`));
+  const leads = [1, 2, 3, 5, 7];
+  const srcs = srcOrder(Object.keys(acc));
+  const val = (k, l) => (((acc[k] || {})[l] || {}).snow || {});
+  const best = {};
+  for (const l of leads) {
+    const xs = srcs.map(k => [k, val(k, l)]).filter(([, v]) => v.mae != null && v.n >= 5);
+    if (xs.length) best[l] = xs.sort((a, b) => a[1].mae - b[1].mae)[0][0];
+  }
+  const tbl = h("table", {}, h("thead", {}, h("tr", {}, h("th", { class: "src" }, "Forecast"),
+    ...leads.map(l => h("th", {}, l === 1 ? "Morning before" : `${l} days ahead`)),
+    h("th", {}, "Lean (1 day)"), h("th", {}, "Precip miss (1 day)"), h("th", {}, "Big days: caught / missed / false alarm"), h("th", {}, "Days"))));
+  const tb = h("tbody", {});
+  for (const k of srcs) {
+    const one = (acc[k] || {})[1] || {};
+    const big = one.big || {};
+    tb.append(h("tr", {}, h("td", { class: "src", title: (DATA.labels[k] || {}).note || "" }, k === "mean" ? h("b", {}, lbl(k)) : lbl(k)),
+      ...leads.map(l => { const v = val(k, l); return h("td", { class: best[l] === k ? "best" : null }, v.mae == null ? "–" : snow(v.mae)); }),
+      h("td", {}, one.snow ? (one.snow.bias > 0 ? "+" : "") + snow(one.snow.bias) : "–"),
+      h("td", {}, one.precip ? `${mm(one.precip.mae)} ${mmU()}` : "–"),
+      h("td", {}, one.big ? `${big.hit} / ${big.miss} / ${big.false}` : "–"),
+      h("td", { class: "muted" }, one.n || "–")));
+  }
+  tbl.append(tb);
+  panel.append(tbl);
+  return panel;
+}
+
+// ---------- Accuracy tab
+function viewAccuracy() {
+  const wrap = h("div", {});
+  wrap.append(accPanel(DATA.acc_all, "All resorts together"));
+  // best model per resort
+  const panel = h("div", { class: "panel" }, h("h3", {}, "Best forecast at each resort"),
+    h("div", { class: "muted" }, `The forecast with the smallest typical miss (in ${snowU()}), with at least 5 checked days.`));
+  const leads = [1, 3, 5];
+  const tbl = h("table", {}, h("thead", {}, h("tr", {}, h("th", { class: "src" }, "Resort"), ...leads.map(l => h("th", {}, l === 1 ? "Morning before" : `${l} days ahead`)), h("th", {}, "Consensus (1 day)"))));
+  const tb = h("tbody", {});
+  for (const r of DATA.resorts) {
+    const cells = leads.map(l => {
+      const xs = Object.entries(r.acc || {}).map(([k, v]) => [k, ((v[l] || {}).snow || {})]).filter(([, v]) => v.mae != null && v.n >= 5).sort((a, b) => a[1].mae - b[1].mae);
+      return h("td", {}, xs.length ? `${lbl(xs[0][0])} (${snow(xs[0][1].mae)})` : "–");
+    });
+    const m = (((r.acc || {}).mean || {})[1] || {}).snow;
+    tb.append(h("tr", {}, h("td", { class: "src" }, h("a", { href: "#r=" + r.id }, r.name)), ...cells, h("td", {}, m ? snow(m.mae) : "–")));
+  }
+  tbl.append(tb); panel.append(tbl); wrap.append(panel);
+  return wrap;
+}
+
+function viewHow() {
+  const p = (...t) => h("p", {}, ...t);
+  return h("div", { class: "panel prose" },
+    h("h3", {}, "What this is"),
+    p("Every few hours this site saves what each weather model says about snow at 14 ski areas, then checks each forecast against what a nearby snow station actually measured. Over a season that shows which forecast to trust at which mountain, and how far ahead."),
+    h("h3", {}, "Snow days"),
+    p("A day here is the 24 hours ending at 6 am local time, like a resort's morning snow report. \"Fri\" means the snow that fell from 6 am Thursday to 6 am Friday. \"Morning before\" means the forecast in hand when those 24 hours started."),
+    h("h3", {}, "The forecasts"),
+    h("ul", {}, ...Object.entries(DATA.labels).map(([k, v]) => h("li", {}, h("b", {}, v.name), ": " + v.note))),
+    p("All model data comes from Open-Meteo, asked for each resort's base, mid and top height. Coarse models smooth mountains down and often show rain where it is snowing, so the snow shown is worked out from each model's precipitation and the temperature corrected to that height: all snow at 0 °C or colder, all rain at +2 °C, and fluffier snow the colder it is (about 8 cm per 10 mm of water near freezing, 15 cm at −10 °C). The NWS figure is the Weather Service's own snow forecast."),
+    h("h3", {}, "The measurements"),
+    p("Canadian resorts use BC snow pillows and highway avalanche stations (shared through Environment Canada); US resorts use USDA SNOTEL stations. Stations are not at the resort's mid-mountain and some are 25 km away, so each forecast is checked at the station's own spot and height. New snow comes from the station's new-snow sensor if it has one, otherwise the rise in snow depth (peak during the day, before it settles), otherwise the gain in snow water turned into snow by temperature (marked estimated)."),
+    h("h3", {}, "Limits"),
+    p("Depth sensors are noisy by a centimetre or two and wind can strip or load a station, so single days can be off; the season averages are what count. Back-filled days (before this started) use Open-Meteo's archive of earlier model runs and are approximate on timing."),
+    p(h("a", { href: "data.json" }, "Raw data (JSON)")));
+}
+
+// ---------- routing & render
+function go(id) { location.hash = id ? "r=" + id : (S.tab === "forecast" ? "" : "tab=" + S.tab); }
+function readHash() {
+  const m = location.hash.match(/r=([\w-]+)/), t = location.hash.match(/tab=(\w+)/);
+  S.resort = m ? m[1] : null; if (m) S.tab = "forecast"; else if (t) S.tab = t[1];
+}
+function render() {
+  if (!DATA) return;
+  for (const b of document.querySelectorAll("nav [data-tab]")) b.setAttribute("aria-pressed", b.dataset.tab === S.tab && !S.resort);
+  for (const b of document.querySelectorAll("#elev button")) b.setAttribute("aria-pressed", b.dataset.v === S.elev);
+  for (const b of document.querySelectorAll("#units button")) b.setAttribute("aria-pressed", b.dataset.v === S.units);
+  const main = $("#main");
+  const r = S.resort && DATA.resorts.find(x => x.id === S.resort);
+  main.replaceChildren(r ? viewResort(r) : S.tab === "accuracy" ? viewAccuracy() : S.tab === "how" ? viewHow() : viewGrid());
+}
+document.querySelectorAll("nav [data-tab]").forEach(b => b.onclick = () => { S.tab = b.dataset.tab; S.resort = null; location.hash = S.tab === "forecast" ? "" : "tab=" + S.tab; render(); });
+document.querySelectorAll("#elev button").forEach(b => b.onclick = () => { S.elev = localStorage.elev = b.dataset.v; render(); });
+document.querySelectorAll("#units button").forEach(b => b.onclick = () => { S.units = localStorage.units = b.dataset.v; render(); });
+addEventListener("hashchange", () => { readHash(); render(); scrollTo(0, 0); });
+readHash();
+fetch("data.json", { cache: "no-cache" }).then(r => r.json()).then(d => {
+  DATA = d;
+  const t = new Date(d.updated.replace("Z", ":00Z"));
+  $("#updated").textContent = `${d.resorts.length} resorts · updated ${t.toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })}`;
+  render();
+}).catch(e => { $("#updated").textContent = "Could not load data: " + e; });
+</script>
+</body>
+</html>

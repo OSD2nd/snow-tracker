@@ -1,0 +1,26 @@
+{
+ "590:MT:SNTL": {
+  "name": "Lone Mountain",
+  "tz": -8.0
+ },
+ "689:WY:SNTL": {
+  "name": "Phillips Bench",
+  "tz": -8.0
+ },
+ "766:UT:SNTL": {
+  "name": "Snowbird",
+  "tz": -8.0
+ },
+ "784:CA:SNTL": {
+  "name": "Palisades Tahoe",
+  "tz": -8.0
+ },
+ "842:CO:SNTL": {
+  "name": "Vail Mountain",
+  "tz": -8.0
+ },
+ "909:WA:SNTL": {
+  "name": "Wells Creek",
+  "tz": -8.0
+ }
+}

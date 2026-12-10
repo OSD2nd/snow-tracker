@@ -1,0 +1,14 @@
+{
+ "alta:mid": "https://api.weather.gov/gridpoints/SLC/108,167",
+ "alta:stn": "https://api.weather.gov/gridpoints/SLC/107,166",
+ "baker:mid": "https://api.weather.gov/gridpoints/SEW/157,123",
+ "baker:stn": "https://api.weather.gov/gridpoints/SEW/154,124",
+ "bigsky:mid": "https://api.weather.gov/gridpoints/TFX/82,41",
+ "bigsky:stn": "https://api.weather.gov/gridpoints/TFX/81,40",
+ "jackson:mid": "https://api.weather.gov/gridpoints/RIW/40,144",
+ "jackson:stn": "https://api.weather.gov/gridpoints/RIW/37,141",
+ "palisades:mid": "https://api.weather.gov/gridpoints/REV/28,94",
+ "palisades:stn": "https://api.weather.gov/gridpoints/STO/89,87",
+ "vail:mid": "https://api.weather.gov/gridpoints/GJT/174,119",
+ "vail:stn": "https://api.weather.gov/gridpoints/GJT/173,120"
+}

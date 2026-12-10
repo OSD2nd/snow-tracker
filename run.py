@@ -1,0 +1,145 @@
+"""One run: read the snow stations, fetch every forecast, save the track record, score it and
+write the website's data (docs/data.json). Runs on GitHub Actions every 3 hours."""
+import json, math, os, statistics, sys, time, traceback
+from datetime import timedelta
+
+from snow import days as D, forecasts as F, obs as O, record as R
+from snow.util import iso, load, rnd, save, tz, utcnow
+
+CACHE = ".cache/forecasts"
+
+
+def log(*a):
+    print(*a, flush=True)
+
+
+def km(a, b, c, d):
+    return 111.2 * math.hypot(a - c, (b - d) * math.cos(math.radians(a)))
+
+
+def fetch_all(cfg, now):
+    """{source: {point: {hour: row}}}, and the set of sources fetched fresh this run.
+    A source that fails falls back to its last copy (up to 12 h old) for the dashboard only."""
+    pts = F.points(cfg)
+    fc, fresh = {}, set()
+    jobs = [(src, (lambda m=m: F.fetch_openmeteo(cfg, m, pts, cfg.get("forecast_days", 10) + 2)))
+            for src, (m, *_r) in F.MODELS.items()]
+    jobs.append(("nws", lambda: F.fetch_nws(cfg)))
+    os.makedirs(CACHE, exist_ok=True)
+    from snow.util import parse
+    refresh = cfg.get("model_refresh_hours", 5.5)
+    for src, job in jobs:
+        path = f"{CACHE}/{src}.json"
+        old = load(path, None)
+        age = (now - parse(old["at"])).total_seconds() / 3600 if old else 99
+        if src != "nws" and age < refresh:
+            # models only update every ~6 h: reuse the saved copy (Open-Meteo's free limit is shared)
+            fc[src] = {k: {parse(t): v for t, v in rows.items()} for k, rows in old["d"].items()}
+            log(f"forecast {src}: saved copy from {old['at']}")
+            continue
+        try:
+            data = job()
+            if not data:
+                raise RuntimeError("empty")
+            fc[src] = data
+            fresh.add(src)
+            save(path, {"at": iso(now), "d": {k: {iso(t): v for t, v in rows.items()} for k, rows in data.items()}})
+            log(f"forecast {src}: {len(data)} points")
+        except Exception as e:
+            if old and (now - parse(old["at"])).total_seconds() < 12 * 3600:
+                fc[src] = {k: {parse(t): v for t, v in rows.items()} for k, rows in old["d"].items()}
+                log(f"forecast {src}: FAILED ({e}); using copy from {old['at']}")
+            else:
+                log(f"forecast {src}: FAILED ({e})")
+        if src != "nws":
+            time.sleep(8)   # stay well under Open-Meteo's 600 calls/minute (each point counts)
+    return fc, fresh
+
+
+def site(cfg, now, fc, table, acts, per, allr, pairs):
+    out = {"updated": iso(now), "labels": F.labels(), "report_hour": D.REPORT_HOUR,
+           "leads": R.LEADS, "big_cm": R.BIG, "resorts": [], "acc_all": allr}
+    for r in cfg["resorts"]:
+        z = tz(r["tz"])
+        st = r["station"]
+        hours = O.load_obs(st, sorted({(now - timedelta(days=k)).strftime("%Y-%m") for k in (0, 2)}))
+        latest = max(hours) if hours else None
+        cur = {}
+        if latest:
+            h = hours[latest]
+            cur = {"time": iso(latest), "depth": h["depth_cm"], "swe": h["swe_mm"], "temp": h["temp_c"]}
+            last24 = O.day_actual(hours, latest - timedelta(hours=24), latest)
+            if last24:
+                cur["new24"] = rnd(last24["new_cm"]); cur["how24"] = last24["how"]
+                cur["precip24"] = rnd(last24["precip"])
+        days = []
+        for day, srcs in sorted(table.get(r["id"], {}).items()):
+            ent = {"day": day.isoformat(), "fc": {}}
+            for src, v in srcs.items():
+                ent["fc"][src] = {pt[0]: rnd(v[pt]["s"]) for pt in ("base", "mid", "top", "stn") if v.get(pt)}
+                if v.get("mid"):
+                    ent["fc"][src]["p"] = rnd(v["mid"]["p"])
+            # ski-day weather: average of the consensus models
+            s0, s1 = D.ski_window(day, z)
+            ski = {}
+            for pt in ("base", "mid", "top"):
+                xs = [F.ski_day(fc[s][f"{r['id']}:{pt}"], s0, s1) for s in F.CONSENSUS
+                      if s in fc and f"{r['id']}:{pt}" in fc[s]]
+                xs = [x for x in xs if x]
+                if xs:
+                    ski[pt] = {k: rnd(statistics.mean([x[k] for x in xs if x[k] is not None]))
+                               for k in ("tmax", "tmin", "gust", "wind", "fz", "snow", "rain")
+                               if any(x[k] is not None for x in xs)}
+            ent["ski"] = ski
+            days.append(ent)
+        recent = []
+        for k in range(28, 0, -1):
+            day = D.today(now, z) - timedelta(days=k)
+            a = acts.get(r["id"], {}).get(day)
+            p = pairs.get(r["id"], {}).get(day.isoformat(), {})
+            if not a and not p:
+                continue
+            recent.append({"day": day.isoformat(),
+                           "act": {kk: (rnd(v) if isinstance(v, float) else v) for kk, v in (a or {}).items()},
+                           "fc": {src: {str(l): rnd(v) for l, v in by.items()} for src, by in p.items()}})
+        out["resorts"].append({
+            "id": r["id"], "name": r["name"], "region": r["region"], "tz": r["tz"],
+            "elev": {"base": r["base"], "mid": r["mid"], "top": r["top"]},
+            "station": {"name": st["name"], "elev": st["elev"], "kind": st["kind"],
+                        "km": round(km(r["lat"], r["lon"], st["lat"], st["lon"]))},
+            "now": cur, "days": days, "recent": recent,
+            "acc": per.get(r["id"], {}),
+        })
+    save("docs/data.json", out)
+
+
+def main():
+    cfg = json.load(open("config.json"))
+    D.REPORT_HOUR = cfg.get("report_hour", 6)
+    now = utcnow()
+    log("run at", iso(now))
+
+    for r in cfg["resorts"]:
+        try:
+            n = O.update(r["station"], days_back=2)
+            log(f"station {r['id']}: +{n} hours")
+        except Exception as e:
+            log(f"station {r['id']}: FAILED {e}")
+
+    fc, fresh = fetch_all(cfg, now)
+    table = R.daily(cfg, fc, now)
+    live = {rid: {day: {s: v for s, v in srcs.items() if s in fresh or s == "mean"} for day, srcs in per.items()}
+            for rid, per in table.items()}
+    log("forecast lines saved:", R.record(cfg, live, now))
+
+    first = now.date() - timedelta(days=60)
+    acts = R.actuals(cfg, first, now.date())
+    per, allr, pairs = R.score(cfg, R.load_forecasts(), acts)
+    site(cfg, now, fc, table, acts, per, allr, pairs)
+    log("site data written")
+    if len(fc) < 3:
+        sys.exit("most forecast sources failed")
+
+
+if __name__ == "__main__":
+    main()
