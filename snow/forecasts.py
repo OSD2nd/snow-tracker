@@ -32,6 +32,8 @@ MODELS = {
     "nbm":   ("ncep_nbm_conus", "NBM (US blend)", "US National Blend of Models (US only)"),
 }
 NWS = ("nws", "NWS official", "US National Weather Service forecast (forecaster-edited)")
+# high-resolution models only run a couple of days ahead; asking for more is refused
+SHORT_RANGE = {"gem_hrdps_continental": 3, "gfs_hrrr": 3}
 # models whose average is the "consensus" line (global models that reach the whole week)
 CONSENSUS = ["ecmwf", "gfs", "gem", "icon", "ukmo", "aifs"]
 POINTS = ("base", "mid", "top", "stn")
@@ -70,7 +72,8 @@ def fetch_openmeteo(cfg, model, pts, days):
     q = dict(latitude=",".join(f"{p[1]:.4f}" for p in pts),
              longitude=",".join(f"{p[2]:.4f}" for p in pts),
              elevation=",".join(str(p[3]) for p in pts),
-             hourly=HOURLY, models=model, timezone="GMT", past_days=2, forecast_days=days)
+             hourly=HOURLY, models=model, timezone="GMT", past_days=2,
+             forecast_days=min(days, SHORT_RANGE.get(model, days)))
     js = get(OM_URL + "?" + urllib.parse.urlencode(q), timeout=60, tries=2)
     if isinstance(js, dict):
         js = [js]

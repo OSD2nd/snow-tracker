@@ -17,6 +17,26 @@ def km(a, b, c, d):
     return 111.2 * math.hypot(a - c, (b - d) * math.cos(math.radians(a)))
 
 
+def with_time_limit(job, seconds):
+    """Run job() but give up after `seconds` (a stuck download must not hold up the whole run).
+    The worker is a daemon thread, so a stuck one doesn't stop the program from finishing."""
+    import threading
+    box = {}
+    def work():
+        try:
+            box["v"] = job()
+        except Exception as e:
+            box["e"] = e
+    t = threading.Thread(target=work, daemon=True)
+    t.start()
+    t.join(seconds)
+    if t.is_alive():
+        raise RuntimeError(f"no answer within {seconds} s")
+    if "e" in box:
+        raise box["e"]
+    return box["v"]
+
+
 def fetch_all(cfg, now):
     """{source: {point: {hour: row}}}, and the set of sources fetched fresh this run.
     A source that fails falls back to its last copy (up to 12 h old) for the dashboard only."""
@@ -42,7 +62,7 @@ def fetch_all(cfg, now):
                 log(f"forecast {src}: skipped (Open-Meteo limit reached this run)")
             continue
         try:
-            data = job()
+            data = with_time_limit(job, 150)
             if not data:
                 raise RuntimeError("empty")
             fc[src] = data
@@ -127,7 +147,7 @@ def main():
 
     for r in cfg["resorts"]:
         try:
-            n = O.update(r["station"], days_back=2)
+            n = with_time_limit(lambda st=r["station"]: O.update(st, days_back=2), 120)
             log(f"station {r['id']}: +{n} hours")
         except Exception as e:
             log(f"station {r['id']}: FAILED {e}")
@@ -138,11 +158,15 @@ def main():
             for rid, per in table.items()}
     log("forecast lines saved:", R.record(cfg, live, now))
 
+    log("scoring…")
     first = now.date() - timedelta(days=60)
     acts = R.actuals(cfg, first, now.date())
+    log("actuals done")
     per, allr, pairs = R.score(cfg, R.load_forecasts(), acts)
+    log("scores done")
     site(cfg, now, fc, table, acts, per, allr, pairs)
     log("site data written")
+    sys.stdout.flush()
     if len(fc) < 3:
         sys.exit("most forecast sources failed")
 
