@@ -71,7 +71,7 @@ def fetch_openmeteo(cfg, model, pts, days):
              longitude=",".join(f"{p[2]:.4f}" for p in pts),
              elevation=",".join(str(p[3]) for p in pts),
              hourly=HOURLY, models=model, timezone="GMT", past_days=2, forecast_days=days)
-    js = get(OM_URL + "?" + urllib.parse.urlencode(q), timeout=90)
+    js = get(OM_URL + "?" + urllib.parse.urlencode(q), timeout=60, tries=2)
     if isinstance(js, dict):
         js = [js]
     out = {}

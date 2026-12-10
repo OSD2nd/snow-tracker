@@ -28,14 +28,18 @@ def fetch_all(cfg, now):
     os.makedirs(CACHE, exist_ok=True)
     from snow.util import parse
     refresh = cfg.get("model_refresh_hours", 5.5)
+    limited = False   # Open-Meteo said "too many requests": don't ask again this run
     for src, job in jobs:
         path = f"{CACHE}/{src}.json"
         old = load(path, None)
         age = (now - parse(old["at"])).total_seconds() / 3600 if old else 99
-        if src != "nws" and age < refresh:
+        if src != "nws" and (age < refresh or limited):
             # models only update every ~6 h: reuse the saved copy (Open-Meteo's free limit is shared)
-            fc[src] = {k: {parse(t): v for t, v in rows.items()} for k, rows in old["d"].items()}
-            log(f"forecast {src}: saved copy from {old['at']}")
+            if old and age < 12:
+                fc[src] = {k: {parse(t): v for t, v in rows.items()} for k, rows in old["d"].items()}
+                log(f"forecast {src}: saved copy from {old['at']}")
+            else:
+                log(f"forecast {src}: skipped (Open-Meteo limit reached this run)")
             continue
         try:
             data = job()
@@ -46,6 +50,8 @@ def fetch_all(cfg, now):
             save(path, {"at": iso(now), "d": {k: {iso(t): v for t, v in rows.items()} for k, rows in data.items()}})
             log(f"forecast {src}: {len(data)} points")
         except Exception as e:
+            if getattr(e, "code", None) == 429 and src != "nws":
+                limited = True
             if old and (now - parse(old["at"])).total_seconds() < 12 * 3600:
                 fc[src] = {k: {parse(t): v for t, v in rows.items()} for k, rows in old["d"].items()}
                 log(f"forecast {src}: FAILED ({e}); using copy from {old['at']}")

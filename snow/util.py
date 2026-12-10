@@ -17,13 +17,15 @@ def get(url, tries=3, timeout=45, raw=False, headers=None):
             return body if raw else json.loads(body)
         except urllib.error.HTTPError as e:
             last = e
-            if e.code in (400, 404):      # won't get better by retrying
+            if e.code in (400, 404, 429):  # won't get better by retrying now (429 = rate limit)
                 break
             time.sleep(3 * (i + 1) * (4 if e.code == 429 else 1))
         except Exception as e:            # network hiccup
             last = e
             time.sleep(3 * (i + 1))
-    raise RuntimeError(f"fetch failed: {url[:140]} -> {last}")
+    err = RuntimeError(f"fetch failed: {url[:140]} -> {last}")
+    err.code = getattr(last, "code", None)
+    raise err
 
 
 def load(path, default):

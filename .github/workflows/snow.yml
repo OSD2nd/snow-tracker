@@ -21,6 +21,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -41,6 +42,8 @@ jobs:
           python backfill.py obs ${{ github.event.inputs.backfill_days }}
           python backfill.py forecasts ${{ github.event.inputs.backfill_days }}
       - name: Read stations, fetch forecasts, score
+        timeout-minutes: 20
+        env: {PYTHONUNBUFFERED: "1"}
         run: python run.py
       - name: Save data
         run: |
