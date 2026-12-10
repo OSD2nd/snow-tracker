@@ -38,10 +38,20 @@ def backfill_forecasts(cfg, ndays):
         q = dict(latitude=",".join(f"{p[1]:.4f}" for p in pts), longitude=",".join(f"{p[2]:.4f}" for p in pts),
                  elevation=",".join(str(p[3]) for p in pts), hourly=hourly, models=model, timezone="GMT",
                  start_date=(first - timedelta(days=1)).isoformat(), end_date=(last + timedelta(days=1)).isoformat())
-        try:
-            js = get(PREV + "?" + urllib.parse.urlencode(q), timeout=180)
-        except RuntimeError as e:
-            print(f"{src}: no archive ({e})", flush=True)
+        js = None
+        for attempt in range(4):
+            try:
+                js = get(PREV + "?" + urllib.parse.urlencode(q), timeout=180)
+                break
+            except RuntimeError as e:
+                if getattr(e, "code", None) == 429 and attempt < 3:
+                    # Open-Meteo counts each point as a call: wait out the per-minute limit
+                    print(f"{src}: busy, waiting a minute", flush=True)
+                    time.sleep(65)
+                    continue
+                print(f"{src}: no archive ({e})", flush=True)
+                break
+        if js is None:
             continue
         js = js if isinstance(js, list) else [js]
         per_src[src] = {}
@@ -58,7 +68,7 @@ def backfill_forecasts(cfg, ndays):
                     rows[parse(t)] = {"t": tt, "p": p, "s": snow_cm(p, tt), "som": S[i] if i < len(S) else None}
                 per_src[src].setdefault(k, {})[key] = rows
         print(f"{src}: ok", flush=True)
-        time.sleep(2)
+        time.sleep(30)
 
     for r in cfg["resorts"]:
         z = tz(r["tz"])
