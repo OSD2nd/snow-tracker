@@ -41,6 +41,12 @@ jobs:
         run: |
           python backfill.py obs ${{ github.event.inputs.backfill_days }}
           python backfill.py forecasts ${{ github.event.inputs.backfill_days }}
+      - name: Headless browser for resort reports (morning runs only)
+        run: |
+          h=$(date -u +%H)
+          if [ "$h" -ge 13 ] && [ "$h" -le 19 ]; then
+            pip install --quiet playwright && python -m playwright install --with-deps chromium
+          fi
       - name: Read stations, fetch forecasts, score
         timeout-minutes: 20
         env: {PYTHONUNBUFFERED: "1"}

@@ -3,7 +3,7 @@ write the website's data (docs/data.json). Runs on GitHub Actions every 3 hours.
 import json, math, os, statistics, sys, time, traceback
 from datetime import timedelta
 
-from snow import days as D, forecasts as F, obs as O, record as R
+from snow import days as D, forecasts as F, obs as O, record as R, reports as REP
 from snow.util import iso, load, rnd, save, tz, utcnow
 
 CACHE = ".cache/forecasts"
@@ -98,6 +98,12 @@ def site(cfg, now, fc, table, acts, per, allr, pairs):
             if last24:
                 cur["new24"] = rnd(last24["new_cm"]); cur["how24"] = last24["how"]
                 cur["precip24"] = rnd(last24["precip"])
+        rep = REP.load([now.strftime("%Y-%m"), (now - timedelta(days=3)).strftime("%Y-%m")])
+        mine = sorted((d, v) for (rid, d), v in rep.items() if rid == r["id"])
+        if mine and mine[-1][0] >= (now - timedelta(days=2)).date().isoformat():
+            d, v = mine[-1]
+            cur["rep"] = {"day": d, "new24": rnd(float(v["new24_cm"])), "how": v.get("how"),
+                          "base": rnd(float(v["base_cm"])) if v.get("base_cm") else None}
         days = []
         for day, srcs in sorted(table.get(r["id"], {}).items()):
             ent = {"day": day.isoformat(), "fc": {}}
@@ -127,7 +133,8 @@ def site(cfg, now, fc, table, acts, per, allr, pairs):
                 continue
             recent.append({"day": day.isoformat(),
                            "act": {kk: (rnd(v) if isinstance(v, float) else v) for kk, v in (a or {}).items()},
-                           "fc": {src: {str(l): rnd(v) for l, v in by.items()} for src, by in p.items()}})
+                           "fc": {src: {str(l): rnd(v[0]) for l, v in by.items()} for src, by in p.items()},
+                           "fcm": {src: {str(l): rnd(v[1]) for l, v in by.items()} for src, by in p.items()}})
         out["resorts"].append({
             "id": r["id"], "name": r["name"], "region": r["region"], "tz": r["tz"],
             "elev": {"base": r["base"], "mid": r["mid"], "top": r["top"]},
@@ -135,6 +142,7 @@ def site(cfg, now, fc, table, acts, per, allr, pairs):
                         "km": round(km(r["lat"], r["lon"], st["lat"], st["lon"]))},
             "now": cur, "days": days, "recent": recent,
             "acc": per.get(r["id"], {}),
+            "report": "hand" if r["id"] in REP.MANUAL_ONLY else ("site" if r["id"] in REP.READERS else None),
         })
     save("docs/data.json", out)
 
@@ -144,6 +152,11 @@ def main():
     D.REPORT_HOUR = cfg.get("report_hour", 6)
     now = utcnow()
     log("run at", iso(now))
+
+    try:
+        with_time_limit(lambda: REP.update(cfg, now, log=log), 240)
+    except Exception as e:
+        log(f"resort reports: FAILED {e}")
 
     for r in cfg["resorts"]:
         try:
@@ -161,6 +174,14 @@ def main():
     log("scoring…")
     first = now.date() - timedelta(days=60)
     acts = R.actuals(cfg, first, now.date())
+    # the resorts' own morning reports ride along as a second measurement ("rep_cm")
+    months = sorted({(now - timedelta(days=k)).strftime("%Y-%m") for k in range(0, 62, 15)} | {now.strftime("%Y-%m")})
+    for (rid, day_s), rep in REP.load(months).items():
+        from datetime import date as _d
+        day = _d.fromisoformat(day_s)
+        if day >= first and rid in acts:
+            acts[rid].setdefault(day, {})["rep_cm"] = float(rep["new24_cm"])
+            acts[rid][day]["rep_how"] = rep.get("how", "site")
     log("actuals done")
     per, allr, pairs = R.score(cfg, R.load_forecasts(), acts)
     log("scores done")

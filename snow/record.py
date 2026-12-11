@@ -159,7 +159,7 @@ def score(cfg, fcs, acts):
             row = at_lead(lines, day, z, lead)
             if not row:
                 continue
-            pairs[rid][day_s].setdefault(src, {})[lead] = _num(row["snow"])
+            pairs[rid][day_s].setdefault(src, {})[lead] = (_num(row["snow"]), _num(row["mid_snow"]))
             if a and lead:
                 bucket[(rid, src, lead)].append((row, a))
                 bucket[("*", src, lead)].append((row, a))
@@ -183,15 +183,22 @@ def stats(items):
         return e
     out = {"n": len(items)}
     for name, fk, ak in (("snow", "snow", "new_cm"), ("snow_om", "snow_om", "new_cm"),
-                         ("precip", "precip", "precip"), ("tmax", "tmax", "tmax"), ("tmin", "tmin", "tmin")):
+                         ("precip", "precip", "precip"), ("tmax", "tmax", "tmax"), ("tmin", "tmin", "tmin"),
+                         ("rep", "mid_snow", "rep_cm")):
         e = errs(fk, ak)
         if len(e) >= 3:
             out[name] = {"n": len(e), "mae": rnd(statistics.mean(abs(x) for x in e), 2),
                          "bias": rnd(statistics.mean(e), 2)}
     # big days (10+ cm): caught, missed, false alarms
+    out["big"] = _big(items, "snow", "new_cm")
+    out["big_rep"] = _big(items, "mid_snow", "rep_cm")
+    return out
+
+
+def _big(items, fk, ak):
     hit = miss = false = 0
     for row, a in items:
-        f, x = _num(row["snow"]), a.get("new_cm")
+        f, x = _num(row[fk]), a.get(ak)
         if f is None or x is None:
             continue
         if x >= BIG and f >= BIG * 0.6:
@@ -200,5 +207,4 @@ def stats(items):
             miss += 1
         elif f >= BIG and x < BIG * 0.5:
             false += 1
-    out["big"] = {"hit": hit, "miss": miss, "false": false}
-    return out
+    return {"hit": hit, "miss": miss, "false": false}
