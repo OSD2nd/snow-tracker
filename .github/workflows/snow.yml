@@ -1,8 +1,9 @@
 name: Snow check
 on:
   schedule:
-    # every 3 hours: station readings each run; weather models re-fetched about every 6 h
-    - cron: "23 */3 * * *"
+    # every hour (GitHub often skips scheduled runs, so ask often): station readings and resort
+    # reports each run; weather models are re-fetched only about every 6 h
+    - cron: "23 * * * *"
   workflow_dispatch:
     inputs:
       backfill_days:
@@ -24,7 +25,7 @@ jobs:
     timeout-minutes: 40
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy_first.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with: {ref: main}
@@ -44,7 +45,7 @@ jobs:
       - name: Headless browser for resort reports (morning runs only)
         run: |
           h=$(date -u +%H)
-          if [ "$h" -ge 13 ] && [ "$h" -le 19 ]; then
+          if [ "$h" -ge 13 ] && [ "$h" -le 22 ]; then
             pip install --quiet playwright && python -m playwright install --with-deps chromium
           fi
       - name: Read stations, fetch forecasts, score
@@ -67,5 +68,12 @@ jobs:
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: {path: docs}
+      # GitHub Pages sometimes can't find the upload for a moment: wait and try once more
+      - id: deploy_first
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.deploy_first.outcome == 'failure'
+        run: sleep 30
       - id: deploy
+        if: steps.deploy_first.outcome == 'failure'
         uses: actions/deploy-pages@v4

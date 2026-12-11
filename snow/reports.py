@@ -1,6 +1,6 @@
 """The resorts' own morning snow reports.
 
-Read once or twice each morning (6:30-11 am local), after the resort posts it, and saved to
+Read each run between 6:30 am and 2 pm local (the latest read that day is kept), after the resort posts it, and saved to
 data/reports/YYYY-MM.csv. The report's "last 24 hours" is the resort's measured new snow for the
 snow day ending that morning, which is the same span as our snow day.
 
@@ -16,7 +16,7 @@ from .util import get, read_csv, tz
 PATH = "data/reports/{}.csv"
 MANUAL = "data/reported.csv"
 COLS = ["day", "resort", "read_at", "new24_cm", "overnight_cm", "base_cm", "report_time", "how"]
-WINDOW = (6.5, 11.0)   # local hours to read in
+WINDOW = (6.5, 14.0)   # local hours to read in (the latest read of the morning is kept)
 IN = 2.54
 
 
