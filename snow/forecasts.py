@@ -68,7 +68,27 @@ def snow_cm(p, t):
 
 
 def fetch_openmeteo(cfg, model, pts, days):
-    """{point key: {hour (aware UTC, end of the hour): row}} for one model."""
+    """{point key: {hour (aware UTC, end of the hour): row}} for one model. If Open-Meteo refuses
+    the whole batch (a point outside a regional model's area), ask resort by resort instead."""
+    try:
+        return _fetch_openmeteo(model, pts, days)
+    except RuntimeError as e:
+        if getattr(e, "code", None) != 400:
+            raise
+    out = {}
+    groups = {}
+    for p in pts:
+        groups.setdefault(p[0].split(":")[0], []).append(p)
+    for g in groups.values():
+        try:
+            out.update(_fetch_openmeteo(model, g, days))
+        except RuntimeError as e:
+            if getattr(e, "code", None) != 400:
+                raise
+    return out
+
+
+def _fetch_openmeteo(model, pts, days):
     q = dict(latitude=",".join(f"{p[1]:.4f}" for p in pts),
              longitude=",".join(f"{p[2]:.4f}" for p in pts),
              elevation=",".join(str(p[3]) for p in pts),
