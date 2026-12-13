@@ -3,7 +3,7 @@ write the website's data (docs/data.json). Runs on GitHub Actions every 3 hours.
 import json, math, os, statistics, sys, time, traceback
 from datetime import timedelta
 
-from snow import days as D, forecasts as F, obs as O, record as R, reports as REP
+from snow import days as D, forecasts as F, obs as O, outside as X, record as R, reports as REP
 from snow.util import iso, load, rnd, save, tz, utcnow
 
 CACHE = ".cache/forecasts"
@@ -82,8 +82,22 @@ def fetch_all(cfg, now):
     return fc, fresh
 
 
-def site(cfg, now, fc, table, acts, per, allr, pairs):
-    out = {"updated": iso(now), "labels": F.labels(), "report_hour": D.REPORT_HOUR,
+def rng_at(lines, day, z):
+    """{"avcan": {lead: [lo, hi]}} from the saved Avalanche Canada ranges for one snow day."""
+    out = {}
+    for lead in [0] + R.LEADS:
+        best = None
+        for issued, lo, hi, _ in lines or []:
+            if D.lead_days(issued, day, z) == lead and (best is None or issued > best[0]):
+                best = (issued, lo, hi)
+        if best:
+            out[str(lead)] = [best[1], best[2]]
+    return {"avcan": out} if out else {}
+
+
+def site(cfg, now, fc, table, acts, per, allr, pairs, fcs):
+    ranges = X.load_ranges(sorted({(now - timedelta(days=k)).strftime("%Y-%m") for k in range(0, 32, 4)}))
+    out = {"updated": iso(now), "labels": {**F.labels(), **X.LABELS}, "report_hour": D.REPORT_HOUR,
            "leads": R.LEADS, "big_cm": R.BIG, "resorts": [], "acc_all": allr}
     for r in cfg["resorts"]:
         z = tz(r["tz"])
@@ -106,7 +120,17 @@ def site(cfg, now, fc, table, acts, per, allr, pairs):
                           "base": rnd(float(v["base_cm"])) if v.get("base_cm") else None}
         days = []
         for day, srcs in sorted(table.get(r["id"], {}).items()):
-            ent = {"day": day.isoformat(), "fc": {}}
+            ent = {"day": day.isoformat(), "fc": {}, "rng": {}}
+            for src in X.LABELS:   # latest forecast line from snow-forecast.com / Avalanche Canada
+                lines = fcs.get((r["id"], src, day.isoformat()))
+                if lines:
+                    row = max(lines, key=lambda x: x[0])[2]
+                    ent["fc"][src] = {k: rnd(float(row[c])) for k, c in (("b", "base_snow"), ("m", "mid_snow"),
+                                      ("t", "top_snow"), ("s", "snow")) if row.get(c)}
+                rg = ranges.get((r["id"], day.isoformat()))
+                if src == "avcan" and rg:
+                    i = max(rg, key=lambda x: x[0])
+                    ent["rng"][src] = [i[1], i[2], i[3]]
             for src, v in srcs.items():
                 ent["fc"][src] = {pt[0]: rnd(v[pt]["s"]) for pt in ("base", "mid", "top", "stn") if v.get(pt)}
                 if v.get("mid"):
@@ -134,7 +158,8 @@ def site(cfg, now, fc, table, acts, per, allr, pairs):
             recent.append({"day": day.isoformat(),
                            "act": {kk: (rnd(v) if isinstance(v, float) else v) for kk, v in (a or {}).items()},
                            "fc": {src: {str(l): rnd(v[0]) for l, v in by.items()} for src, by in p.items()},
-                           "fcm": {src: {str(l): rnd(v[1]) for l, v in by.items()} for src, by in p.items()}})
+                           "fcm": {src: {str(l): rnd(v[1]) for l, v in by.items()} for src, by in p.items()},
+                           "rng": rng_at(ranges.get((r["id"], day.isoformat())), day, z)})
         out["resorts"].append({
             "id": r["id"], "name": r["name"], "region": r["region"], "tz": r["tz"],
             "elev": {"base": r["base"], "mid": r["mid"], "top": r["top"]},
@@ -170,6 +195,10 @@ def main():
     live = {rid: {day: {s: v for s, v in srcs.items() if s in fresh or s == "mean"} for day, srcs in per.items()}
             for rid, per in table.items()}
     log("forecast lines saved:", R.record(cfg, live, now))
+    try:
+        log("outside forecast lines saved:", with_time_limit(lambda: X.update(cfg, now, R.HEADER, log=log), 180))
+    except Exception as e:
+        log(f"outside forecasts: FAILED {e}")
 
     log("scoring…")
     first = now.date() - timedelta(days=60)
@@ -183,9 +212,10 @@ def main():
             acts[rid].setdefault(day, {})["rep_cm"] = float(rep["new24_cm"])
             acts[rid][day]["rep_how"] = rep.get("how", "site")
     log("actuals done")
-    per, allr, pairs = R.score(cfg, R.load_forecasts(), acts)
+    fcs = R.load_forecasts()
+    per, allr, pairs = R.score(cfg, fcs, acts)
     log("scores done")
-    site(cfg, now, fc, table, acts, per, allr, pairs)
+    site(cfg, now, fc, table, acts, per, allr, pairs, fcs)
     log("site data written")
     sys.stdout.flush()
     if len(fc) < 3:

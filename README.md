@@ -8,6 +8,8 @@ and how far ahead.
 - **Resorts and stations:** `config.json`.
 - **Forecasts:** Open-Meteo (ECMWF, ECMWF AI, GFS, GEM, ICON, UKMO, HRDPS, HRRR, NBM) at each
   resort's base/mid/top and at its check station; NWS official gridpoint forecasts for US resorts.
+- **Other forecasters** (`snow/outside.py`): snow-forecast.com 6-day resort pages (allowed by its robots.txt)
+  and Avalanche Canada regional weather outlooks (BC/AB, saved as ranges in `data/outside/`).
 - **Measurements:** BC snow pillows and highway avalanche stations (Environment Canada SWOB-ML
   partner data), USDA SNOTEL for US resorts. Saved hourly in `data/obs/<station>/YYYY-MM.csv`.
 - **Track record:** `data/forecasts/YYYY-MM.csv`, one line per forecast per snow day, kept every
