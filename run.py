@@ -187,6 +187,9 @@ def site(cfg, now, fc, table, acts, per, allr, pairs, fcs):
             "acc": per.get(r["id"], {}),
             "report": "hand" if r["id"] in REP.MANUAL_ONLY else ("site" if r["id"] in REP.READERS else None),
         })
+    lk = X.links(cfg)
+    for r in out["resorts"]:
+        r["links"] = lk.get(r["id"], {})
     save("docs/data.json", out)
 
 

@@ -28,6 +28,7 @@ LABELS = {
 }
 EVERY = {"sfc": 6.0, "avcan": 3.0}     # hours between fetches
 STATE = "data/outside_state.json"
+URLS = {}   # resort -> link to Avalanche Canada's current forecast for its region
 RANGES = "data/outside/{}.csv"
 RCOLS = ["issued", "resort", "source", "day", "lo", "hi", "text"]
 MONTHS = {m: i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep",
@@ -113,6 +114,8 @@ def fetch_avcan(r):
     if not w or not rep.get("dateIssued"):
         return None
     issued = parse(rep["dateIssued"])
+    if d.get("url"):
+        URLS[r["id"]] = d["url"]
     z = tz(rep.get("timezone") or r["tz"])
     local = issued.astimezone(z).date()
     parts = [p.strip() for p in re.split(r"<[^>]+>", html.unescape(w[0]["content"])) if p.strip()]
@@ -173,6 +176,8 @@ def update(cfg, now, header, log=print):
         log(f"{src}: {ok} resorts")
         if ok:
             st["last_" + src] = iso(now)
+    for rid, u in URLS.items():
+        st["url|" + rid] = u
     month = now.strftime("%Y-%m")
     append_csv(f"data/forecasts/{month}.csv", header, rows)
     append_csv(RANGES.format(month), RCOLS, rng)
@@ -187,4 +192,23 @@ def load_ranges(months):
         for r in read_csv(RANGES.format(m)):
             out.setdefault((r["resort"], r["day"]), []).append(
                 (parse(r["issued"]), float(r["lo"]), float(r["hi"]), r["text"]))
+    return out
+
+
+def links(cfg):
+    """{resort: {source: url}} where each forecast can be seen for that resort."""
+    st = load(STATE, {})
+    out = {}
+    for r in cfg["resorts"]:
+        lat, lon = r["lat"], r["lon"]
+        mb = (f"https://www.meteoblue.com/en/weather/forecast/multimodel/"
+              f"{abs(lat):.3f}{'N' if lat >= 0 else 'S'}{abs(lon):.3f}{'E' if lon >= 0 else 'W'}")
+        L = {"models": mb}
+        if r["id"] in SFC_SLUG:
+            L["sfc"] = f"https://www.snow-forecast.com/resorts/{SFC_SLUG[r['id']]}/6day/mid"
+        if r["id"] in AVCAN:
+            L["avcan"] = st.get("url|" + r["id"]) or f"https://avalanche.ca/map?lat={lat}&lng={lon}"
+        if r.get("nws"):
+            L["nws"] = f"https://forecast.weather.gov/MapClick.php?lat={lat:.4f}&lon={lon:.4f}"
+        out[r["id"]] = L
     return out

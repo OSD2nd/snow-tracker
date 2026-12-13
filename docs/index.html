@@ -121,6 +121,9 @@ details.panel > summary { font-weight: 600; }
 .tile .tv { font-size: 26px; font-weight: 800; line-height: 1.15; }
 .tile .ts { font-size: 11.5px; color: var(--ink2); line-height: 1.3; }
 @media (max-width: 420px) { .tile { padding: 8px 9px; } .tile .tv { font-size: 22px; } }
+a.cl { color: inherit; text-decoration: none; display: block; }
+a.hl { color: var(--ink2); text-decoration: underline dotted; text-underline-offset: 3px; }
+td.v:has(a.cl):hover { outline: 2px solid var(--s1); outline-offset: -2px; }
 </style>
 </head>
 <body>
@@ -269,20 +272,26 @@ const ranked = (T, minN = MINN) => Object.entries(T).filter(([, t]) => t.n >= mi
   .sort((a, b) => rate(b[1]) - rate(a[1]) || a[1].abs / a[1].n - b[1].abs / b[1].n);
 const sinceDay = n => { const d = new Date(DATA.updated.slice(0, 10) + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
 const recentOf = (r, n = RECENT) => r.recent.filter(x => x.day >= sinceDay(n));
-function columnOrder(T) {   // best callers first, then the rest
-  const first = ranked(T, 1).map(([k]) => k);
-  return first.concat(order(Object.keys(T)).filter(k => !first.includes(k)));
+function columnOrder(T) {   // most accurate first: ranked ones (5+ checks) by how often they called it, then the rest
+  const first = ranked(T).map(([k]) => k);
+  const guess = t => (t.hit + 1) / (t.n + 2);   // few checks: don't let one lucky day top the list
+  return first.concat(Object.keys(T).filter(k => !first.includes(k)).sort((a, b) => guess(T[b]) - guess(T[a])));
 }
+const linkOf = (r, src) => { const L = r.links || {}; return L[src] || (src === "nws" ? null : L.models) || null; };
 const said = c => c.rg ? `${snow(c.rg[0])}–${snow(c.rg[1])}` : snow(c.f);
 const words = v => v.k === "hit" ? "Called it" :
   `${v.k === "close" ? "Close" : "Off"}: ${snow(Math.abs(v.err))} ${U()} too ${v.err > 0 ? "high" : "low"}`;
-function vcell(src, c, a) {
+function vcell(src, c, a, r) {
   if (!c) return h("td", { class: "v none" }, "");
   const v = verdict(c.f, a.v, c.rg);
-  return tipOn(h("td", { class: "v " + v.k }, v.k === "hit" ? h("span", { class: "tick" }, "✓") : null, said(c)), () => [
+  const url = r && linkOf(r, src);
+  const body = [v.k === "hit" ? h("span", { class: "tick" }, "✓") : null, said(c)];
+  return tipOn(h("td", { class: "v " + v.k }, url ? h("a", { href: url, target: "_blank", rel: "noopener", class: "cl",
+      "aria-label": `${lbl(src)} said ${said(c)} ${U()}: ${words(v)}. Open ${lbl(src)}'s forecast` }, ...body) : body), () => [
     h("div", {}, h("b", {}, lbl(src)), ` said ${said(c)} ${U()}`),
     h("div", {}, `${snow(a.v)} ${U()} fell`),
-    h("div", { class: "vt " + v.k }, words(v))]);
+    h("div", { class: "vt " + v.k }, words(v)),
+    url ? h("div", { class: "muted" }, `Tap to open ${src === "sfc" || src === "avcan" || src === "nws" ? lbl(src) : "the models (Meteoblue)"}`) : null]);
 }
 function fellCell(a, sticky) {
   return h("td", { class: "fell " + sticky }, snow(a.v), a.by === "stn" ? h("sup", { title: "No resort report: nearby snow station" }, "≈") : null);
@@ -329,12 +338,12 @@ function viewResults() {
   for (const { r, x } of rows.sort((a, b) => fell(b.x).v - fell(a.x).v)) {
     const a = fell(x);
     tb.append(h("tr", {}, h("td", { class: "l st1" }, h("a", { href: "#r=" + r.id }, r.name)), fellCell(a, "st2"),
-      ...cols.map(k => vcell(k, called(x, k, S.lead, a.by), a))));
+      ...cols.map(k => vcell(k, called(x, k, S.lead, a.by), a, r))));
   }
   tbl.append(tb);
   p.append(h("div", { class: "swipe muted" }, "Swipe the table sideways for more forecasts →"), h("div", { class: "scroll" }, tbl));
   p.append(h("p", { class: "muted" }, `Fell = new snow in the 24 hours to 6 am in the resort's own morning report. `,
-    h("b", {}, "≈"), ` = no resort report, so a nearby snow station's reading. Tap a number for details; tap a resort for its history.`));
+    h("b", {}, "≈"), ` = no resort report, so a nearby snow station's reading. Tap a coloured box to open that forecast for the resort; tap a resort for its history.`));
   wrap.append(p);
   wrap.append(scorePanel(DATA.resorts.flatMap(r => recentOf(r)), `Who calls it most often: all resorts, last ${RECENT} days`));
   return wrap;
@@ -411,12 +420,12 @@ function viewResort(r) {
     const tb = h("tbody", {});
     for (const x of S.more ? rec : rec.slice(0, 14)) {
       const a = fell(x);
-      tb.append(h("tr", {}, h("td", { class: "l st1 day" }, dayLong(x.day)), fellCell(a, "st2"), ...cols.map(k => vcell(k, called(x, k, S.lead, a.by), a))));
+      tb.append(h("tr", {}, h("td", { class: "l st1 day" }, dayLong(x.day)), fellCell(a, "st2"), ...cols.map(k => vcell(k, called(x, k, S.lead, a.by), a, r))));
     }
     tbl.append(tb);
     p.append(h("div", { class: "swipe muted" }, "Swipe the table sideways for more forecasts →"), h("div", { class: "scroll" }, tbl));
     if (rec.length > 14) p.append(h("button", { style: "margin-top:8px", onclick: () => { S.more = !S.more; render(); } }, S.more ? "Show fewer days" : `Show all ${rec.length} days`));
-    p.append(h("p", { class: "muted" }, `Fell = the resort's morning report of new snow in 24 h. `, h("b", {}, "≈"),
+    p.append(h("p", { class: "muted" }, `Most accurate forecasts first. Tap a coloured box (or a name) to open that forecast for ${r.name}; the weather models open on Meteoblue, which shows them side by side. Fell = the resort's morning report of new snow in 24 h. `, h("b", {}, "≈"),
       ` = no report that day, so the ${r.station.name} snow station (${metres(r.station.elev)}, ${r.station.km} km away).`));
   }
   wrap.append(p);
