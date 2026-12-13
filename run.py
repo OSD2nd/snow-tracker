@@ -204,11 +204,17 @@ def main():
     except Exception as e:
         log(f"resort reports: FAILED {e}")
 
+    t0, slow = time.time(), 0
     for r in cfg["resorts"]:
+        if slow >= 2 or time.time() - t0 > 360:   # station feeds down: don't let them eat the whole run
+            log(f"station {r['id']}: skipped this run (station feeds slow)")
+            continue
         try:
-            n = with_time_limit(lambda st=r["station"]: O.update(st, days_back=2), 120)
+            n = with_time_limit(lambda st=r["station"]: O.update(st, days_back=2), 90)
             log(f"station {r['id']}: +{n} hours")
+            slow = 0
         except Exception as e:
+            slow += "no answer" in str(e)
             log(f"station {r['id']}: FAILED {e}")
 
     fc, fresh = fetch_all(cfg, now)
