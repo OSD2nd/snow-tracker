@@ -11,9 +11,10 @@
 Each is fetched at most every few hours. A forecast line is saved once per issue time, with the
 issue time the site states (so "made the day before" means the same thing as for the models).
 """
-import html, re
+import html, re, urllib.parse
 from datetime import date, datetime, timedelta
 
+from .forecasts import CONSENSUS, MODELS
 from .util import UTC, append_csv, get, iso, load, parse, read_csv, save, tz
 
 SFC_SLUG = {"red": "Red-Mountain", "washington": "Mount-Washington", "whistler": "Whistler-Blackcomb",
@@ -201,8 +202,15 @@ def links(cfg):
     out = {}
     for r in cfg["resorts"]:
         lat, lon = r["lat"], r["lon"]
-        # Windy's point forecast for the resort's coordinates (switch models at the bottom of its panel)
-        L = {"models": f"https://www.windy.com/{lat:.3f}/{lon:.3f}?{lat:.3f},{lon:.3f},11"}
+        # Open-Meteo's chart page for that exact model at the resort (mid-mountain), the same data scored here
+        zone = "America/Vancouver" if r["tz"].startswith("fixed") else r["tz"]
+        def om(models):
+            return ("https://open-meteo.com/en/docs?" + urllib.parse.urlencode({
+                "latitude": f"{lat:.3f}", "longitude": f"{lon:.3f}", "elevation": r["mid"],
+                "hourly": "snowfall,precipitation,temperature_2m", "models": models,
+                "timezone": zone, "forecast_days": 7}, safe=",/"))
+        L = {k: om(v[0]) for k, v in MODELS.items()}
+        L["mean"] = om(",".join(MODELS[k][0] for k in CONSENSUS))
         if r["id"] in SFC_SLUG:
             L["sfc"] = f"https://www.snow-forecast.com/resorts/{SFC_SLUG[r['id']]}/6day/mid"
         if r["id"] in AVCAN:
