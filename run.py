@@ -82,6 +82,9 @@ def fetch_all(cfg, now):
     return fc, fresh
 
 
+RECENT_DAYS = 28
+
+
 def rng_at(lines, day, z):
     """{"avcan": {lead: [lo, hi]}} from the saved Avalanche Canada ranges for one snow day."""
     out = {}
@@ -112,7 +115,7 @@ def site(cfg, now, fc, table, acts, per, allr, pairs, fcs):
             if last24:
                 cur["new24"] = rnd(last24["new_cm"]); cur["how24"] = last24["how"]
                 cur["precip24"] = rnd(last24["precip"])
-        rep = REP.load([now.strftime("%Y-%m"), (now - timedelta(days=3)).strftime("%Y-%m")])
+        rep = REP.load(sorted({(now - timedelta(days=k)).strftime("%Y-%m") for k in range(0, 33, 3)}))
         mine = sorted((d, v) for (rid, d), v in rep.items() if rid == r["id"])
         if mine and mine[-1][0] >= (now - timedelta(days=2)).date().isoformat():
             d, v = mine[-1]
@@ -160,12 +163,27 @@ def site(cfg, now, fc, table, acts, per, allr, pairs, fcs):
                            "fc": {src: {str(l): rnd(v[0]) for l, v in by.items()} for src, by in p.items()},
                            "fcm": {src: {str(l): rnd(v[1]) for l, v in by.items()} for src, by in p.items()},
                            "rng": rng_at(ranges.get((r["id"], day.isoformat())), day, z)})
+        # base depth: the resort's reported base, and the snow station's depth at 6 am, each morning
+        hrs = O.load_obs(st, sorted({(now - timedelta(days=k)).strftime("%Y-%m") for k in range(0, 33, 3)}))
+        base = []
+        for k in range(RECENT_DAYS, -1, -1):
+            day = D.today(now, z) - timedelta(days=k)
+            _, end = D.window(day, z)
+            sd = None
+            for dh in (0, -1, 1, -2, 2):
+                h = hrs.get(end + timedelta(hours=dh))
+                if h and h.get("depth_cm") is not None:
+                    sd = h["depth_cm"]; break
+            rv = rep.get((r["id"], day.isoformat()), {}).get("base_cm")
+            rb = rnd(float(rv)) if rv not in (None, "") else None
+            if rb is not None or sd is not None:
+                base.append({"day": day.isoformat(), "rep": rb, "stn": rnd(sd) if sd is not None else None})
         out["resorts"].append({
             "id": r["id"], "name": r["name"], "region": r["region"], "tz": r["tz"],
             "elev": {"base": r["base"], "mid": r["mid"], "top": r["top"]},
             "station": {"name": st["name"], "elev": st["elev"], "kind": st["kind"],
                         "km": round(km(r["lat"], r["lon"], st["lat"], st["lon"]))},
-            "now": cur, "days": days, "recent": recent,
+            "now": cur, "days": days, "recent": recent, "base": base,
             "acc": per.get(r["id"], {}),
             "report": "hand" if r["id"] in REP.MANUAL_ONLY else ("site" if r["id"] in REP.READERS else None),
         })

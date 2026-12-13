@@ -53,10 +53,14 @@ def revelstoke():
 
 def kickinghorse():
     t = _render("https://kickinghorseresort.com/conditions/snow-report/")
+    base = _num(r"(\d+) ?cm BASE\b", t)
+    m = re.search(r"(\d+) ?cm OVERNIGHT (\d+) ?cm LAST 24 HOURS", t, re.I)
+    if m:
+        return {"overnight_cm": float(m.group(1)), "new24_cm": float(m.group(2)), "base_cm": base}
     m = re.search(r"(\d+) ?cm (\d+) ?cm OVERNIGHT 48 HOURS (\d+) ?cm (\d+) ?cm 24 HOURS", t, re.I)
     if not m:
         return None
-    return {"overnight_cm": float(m.group(1)), "new24_cm": float(m.group(3))}
+    return {"overnight_cm": float(m.group(1)), "new24_cm": float(m.group(3)), "base_cm": base}
 
 
 def bigwhite():
