@@ -201,13 +201,12 @@ def links(cfg):
     out = {}
     for r in cfg["resorts"]:
         lat, lon = r["lat"], r["lon"]
-        mb = (f"https://www.meteoblue.com/en/weather/forecast/multimodel/"
-              f"{abs(lat):.3f}{'N' if lat >= 0 else 'S'}{abs(lon):.3f}{'E' if lon >= 0 else 'W'}")
-        L = {"models": mb}
+        # Windy's point forecast for the resort's coordinates (switch models at the bottom of its panel)
+        L = {"models": f"https://www.windy.com/{lat:.3f}/{lon:.3f}?{lat:.3f},{lon:.3f},11"}
         if r["id"] in SFC_SLUG:
             L["sfc"] = f"https://www.snow-forecast.com/resorts/{SFC_SLUG[r['id']]}/6day/mid"
         if r["id"] in AVCAN:
-            L["avcan"] = st.get("url|" + r["id"]) or f"https://avalanche.ca/map?lat={lat}&lng={lon}"
+            L["avcan"] = st.get("url|" + r["id"]) or "https://avalanche.ca/"
         if r.get("nws"):
             L["nws"] = f"https://forecast.weather.gov/MapClick.php?lat={lat:.4f}&lon={lon:.4f}"
         out[r["id"]] = L

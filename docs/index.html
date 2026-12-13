@@ -291,7 +291,7 @@ function vcell(src, c, a, r) {
     h("div", {}, h("b", {}, lbl(src)), ` said ${said(c)} ${U()}`),
     h("div", {}, `${snow(a.v)} ${U()} fell`),
     h("div", { class: "vt " + v.k }, words(v)),
-    url ? h("div", { class: "muted" }, `Tap to open ${src === "sfc" || src === "avcan" || src === "nws" ? lbl(src) : "the models (Meteoblue)"}`) : null]);
+    url ? h("div", { class: "muted" }, `Tap to open ${src === "sfc" || src === "avcan" || src === "nws" ? lbl(src) : "the models on Windy"}`) : null]);
 }
 function fellCell(a, sticky) {
   return h("td", { class: "fell " + sticky }, snow(a.v), a.by === "stn" ? h("sup", { title: "No resort report: nearby snow station" }, "≈") : null);
@@ -425,7 +425,7 @@ function viewResort(r) {
     tbl.append(tb);
     p.append(h("div", { class: "swipe muted" }, "Swipe the table sideways for more forecasts →"), h("div", { class: "scroll" }, tbl));
     if (rec.length > 14) p.append(h("button", { style: "margin-top:8px", onclick: () => { S.more = !S.more; render(); } }, S.more ? "Show fewer days" : `Show all ${rec.length} days`));
-    p.append(h("p", { class: "muted" }, `Most accurate forecasts first. Tap a coloured box (or a name) to open that forecast for ${r.name}; the weather models open on Meteoblue, which shows them side by side. Fell = the resort's morning report of new snow in 24 h. `, h("b", {}, "≈"),
+    p.append(h("p", { class: "muted" }, `Most accurate forecasts first. Tap a coloured box (or a name) to open that forecast for ${r.name}; the weather models open on Windy at the resort's location, where you can switch between models. Fell = the resort's morning report of new snow in 24 h. `, h("b", {}, "≈"),
       ` = no report that day, so the ${r.station.name} snow station (${metres(r.station.elev)}, ${r.station.km} km away).`));
   }
   wrap.append(p);
