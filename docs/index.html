@@ -124,6 +124,7 @@ details.panel > summary { font-weight: 600; }
 a.cl { color: inherit; text-decoration: none; display: block; }
 a.hl { color: var(--ink2); text-decoration: underline dotted; text-underline-offset: 3px; }
 td.v:has(a.cl):hover { outline: 2px solid var(--s1); outline-offset: -2px; }
+a.extbtn { display: inline-block; margin-top: 10px; background: var(--s1); color: #fff; text-decoration: none; font-weight: 600; border-radius: 10px; padding: 9px 14px; }
 </style>
 </head>
 <body>
@@ -277,7 +278,8 @@ function columnOrder(T) {   // most accurate first: ranked ones (5+ checks) by h
   const guess = t => (t.hit + 1) / (t.n + 2);   // few checks: don't let one lucky day top the list
   return first.concat(Object.keys(T).filter(k => !first.includes(k)).sort((a, b) => guess(T[b]) - guess(T[a])));
 }
-const linkOf = (r, src) => (r.links || {})[src] || null;
+const linkOf = (r, src) => `#r=${r.id}&m=${src}`;
+const extOf = (r, src) => (r.links || {})[src] || null;
 const said = c => c.rg ? `${snow(c.rg[0])}–${snow(c.rg[1])}` : snow(c.f);
 const words = v => v.k === "hit" ? "Called it" :
   `${v.k === "close" ? "Close" : "Off"}: ${snow(Math.abs(v.err))} ${U()} too ${v.err > 0 ? "high" : "low"}`;
@@ -286,12 +288,12 @@ function vcell(src, c, a, r) {
   const v = verdict(c.f, a.v, c.rg);
   const url = r && linkOf(r, src);
   const body = [v.k === "hit" ? h("span", { class: "tick" }, "✓") : null, said(c)];
-  return tipOn(h("td", { class: "v " + v.k }, url ? h("a", { href: url, target: "_blank", rel: "noopener", class: "cl",
+  return tipOn(h("td", { class: "v " + v.k }, url ? h("a", { href: url, class: "cl",
       "aria-label": `${lbl(src)} said ${said(c)} ${U()}: ${words(v)}. Open ${lbl(src)}'s forecast` }, ...body) : body), () => [
     h("div", {}, h("b", {}, lbl(src)), ` said ${said(c)} ${U()}`),
     h("div", {}, `${snow(a.v)} ${U()} fell`),
     h("div", { class: "vt " + v.k }, words(v)),
-    url ? h("div", { class: "muted" }, `Tap to open ${lbl(src)}'s forecast for here`) : null]);
+    url ? h("div", { class: "muted" }, `Tap for ${lbl(src)}'s forecast here`) : null]);
 }
 function fellCell(a, sticky) {
   return h("td", { class: "fell " + sticky }, snow(a.v), a.by === "stn" ? h("sup", { title: "No resort report: nearby snow station" }, "≈") : null);
@@ -343,7 +345,7 @@ function viewResults() {
   tbl.append(tb);
   p.append(h("div", { class: "swipe muted" }, "Swipe the table sideways for more forecasts →"), h("div", { class: "scroll" }, tbl));
   p.append(h("p", { class: "muted" }, `Fell = new snow in the 24 hours to 6 am in the resort's own morning report. `,
-    h("b", {}, "≈"), ` = no resort report, so a nearby snow station's reading. Tap a coloured box to open that forecast for the resort; tap a resort for its history.`));
+    h("b", {}, "≈"), ` = no resort report, so a nearby snow station's reading. Tap a coloured box to see that forecast for the resort; tap a resort for its history.`));
   wrap.append(p);
   wrap.append(scorePanel(DATA.resorts.flatMap(r => recentOf(r)), `Who calls it most often: all resorts, last ${RECENT} days`));
   return wrap;
@@ -425,7 +427,7 @@ function viewResort(r) {
     tbl.append(tb);
     p.append(h("div", { class: "swipe muted" }, "Swipe the table sideways for more forecasts →"), h("div", { class: "scroll" }, tbl));
     if (rec.length > 14) p.append(h("button", { style: "margin-top:8px", onclick: () => { S.more = !S.more; render(); } }, S.more ? "Show fewer days" : `Show all ${rec.length} days`));
-    p.append(h("p", { class: "muted" }, `Most accurate forecasts first. Tap a coloured box (or a name) to open that forecast for ${r.name}; each weather model opens on Open-Meteo, charting that model's snowfall at this resort's mid-mountain. Fell = the resort's morning report of new snow in 24 h. `, h("b", {}, "≈"),
+    p.append(h("p", { class: "muted" }, `Most accurate forecasts first. Tap a coloured box (or a name) to see that forecast for ${r.name}. Fell = the resort's morning report of new snow in 24 h. `, h("b", {}, "≈"),
       ` = no report that day, so the ${r.station.name} snow station (${metres(r.station.elev)}, ${r.station.km} km away).`));
   }
   wrap.append(p);
@@ -436,6 +438,63 @@ function viewResort(r) {
   more.append(h("div", { style: "margin-top:8px" }, measSwitch(r.acc)), historyChart(r, meas), fullTable(r.acc, meas));
   wrap.append(more);
   if (r.report === "hand") wrap.append(h("p", { class: "muted" }, "This resort's website can't be read automatically, so its snow reports are added by hand."));
+  return wrap;
+}
+
+// ================= One forecaster at one resort
+const EXT = { sfc: "Snow-Forecast.com", avcan: "Avalanche Canada", nws: "the National Weather Service" };
+function viewModel(r, src) {
+  const wrap = h("div", {});
+  wrap.append(h("button", { class: "back", onclick: () => { location.hash = "r=" + r.id; } }, `← ${r.name}`));
+  wrap.append(h("div", { class: "row" }, h("h2", {}, lbl(src)), h("span", { class: "muted" }, r.name)));
+  const note = (DATA.labels[src] || {}).note;
+  if (note) wrap.append(h("div", { class: "muted" }, note));
+  const ext = extOf(r, src);
+  if (ext) wrap.append(h("a", { class: "extbtn", href: ext, target: "_blank", rel: "noopener" },
+    `Open on ${EXT[src] || "SpotWx"} ↗`));
+  // its forecast
+  const p = h("div", { class: "panel" }, h("h3", {}, `What ${short(src)} says now`));
+  const days = r.days.filter(d => d.fc[src] || ((d.rng || {})[src]));
+  if (!days.length) p.append(h("p", { class: "muted" }, "No current forecast saved from this source for here."));
+  else {
+    const rg = d => ((d.rng || {})[src]);
+    const tot = days.slice(0, 7).reduce((a, d) => a + ((d.fc[src] || {}).m || 0), 0);
+    p.append(h("div", { class: "callout" }, `Next ${Math.min(7, days.length)} days: `, h("b", {}, `${snow(tot)} ${U()}`), " at mid-mountain",
+      src === "mean" ? "." : `, against ${snow(days.slice(0, 7).reduce((a, d) => a + ((d.fc.mean || {}).m || 0), 0))} ${U()} for the average of models.`));
+    const tbl = h("table", { class: "days" }, h("thead", {}, h("tr", {}, h("th", { class: "l" }, "New snow by morning of"),
+      ...(days.some(rg) ? [h("th", {}, "Range")] : []), h("th", {}, `Base ${metres(r.elev.base)}`), h("th", {}, `Mid ${metres(r.elev.mid)}`), h("th", {}, `Top ${metres(r.elev.top)}`))));
+    const tb = h("tbody", {});
+    for (const d of days) {
+      const v = d.fc[src] || {};
+      tb.append(h("tr", {}, h("td", {}, dayLong(d.day)),
+        ...(days.some(rg) ? [h("td", { title: (rg(d) || [])[2] || "" }, rg(d) ? `${snow(rg(d)[0])}–${snow(rg(d)[1])}` : "–")] : []),
+        ...["b", "m", "t"].map(k => h("td", { class: "heat" + (k === "m" ? " snowv" : ""), style: shade(v[k]) }, v[k] == null ? "–" : snow(v[k])))));
+    }
+    tbl.append(tb);
+    p.append(h("div", { class: "scroll" }, tbl));
+    p.append(h("div", { class: "muted", style: "margin-top:6px" }, `Each row is the snow in the 24 hours up to 6 am that day, in ${U()}.`,
+      ["sfc", "avcan", "nws"].includes(src) ? "" : " Worked out from this model's precipitation and temperature at each elevation."));
+  }
+  wrap.append(p);
+  // its record here
+  const rec = recentOf(r).filter(x => fell(x)).reverse();
+  const T = tally(rec, S.lead)[src];
+  const q = h("div", { class: "panel" }, h("div", { class: "row" }, h("h3", {}, `How ${short(src)} has done at ${r.name}`), leadSwitch()));
+  if (!T) q.append(h("p", { class: "muted" }, "No checked days yet."));
+  else {
+    q.append(h("div", { class: "callout" }, `Called it on `, h("b", {}, `${T.hit} of ${T.n}`), ` days, close on ${T.close}, off on ${T.off}. Average miss ${snow1(T.abs / T.n)} ${U()}.`));
+    const tbl = h("table", { class: "res" }, h("thead", {}, h("tr", {}, h("th", { class: "l" }, "Morning of"), h("th", {}, "Fell"), h("th", {}, "Said"), h("th", { class: "l" }, ""))));
+    const tb = h("tbody", {});
+    for (const x of rec) {
+      const a = fell(x), c = called(x, src, S.lead, a.by);
+      if (!c) continue;
+      const v = verdict(c.f, a.v, c.rg);
+      tb.append(h("tr", {}, h("td", { class: "l" }, dayLong(x.day)), fellCell(a, ""), h("td", { class: "v " + v.k }, said(c)), h("td", { class: "l vt " + v.k }, words(v))));
+    }
+    tbl.append(tb);
+    q.append(h("div", { class: "scroll" }, tbl));
+  }
+  wrap.append(q);
   return wrap;
 }
 
@@ -675,16 +734,17 @@ function viewHow() {
 // ---------- routing & render
 function go(id) { location.hash = id ? "r=" + id : (S.tab === "results" ? "" : "tab=" + S.tab); }
 function readHash() {
-  const m = location.hash.match(/r=([\w-]+)/), t = location.hash.match(/tab=(\w+)/);
-  S.resort = m ? m[1] : null; if (!m) S.tab = t ? t[1] : "results";
+  const m = location.hash.match(/r=([\w-]+)/), t = location.hash.match(/tab=(\w+)/), mm = location.hash.match(/[&#]m=(\w+)/);
+  S.resort = m ? m[1] : null; S.model = mm ? mm[1] : null; if (!m) S.tab = t ? t[1] : "results";
 }
 function render() {
   if (!DATA) return;
+  hideTip();
   for (const b of document.querySelectorAll("nav [data-tab]")) b.setAttribute("aria-pressed", b.dataset.tab === S.tab && !S.resort);
   for (const b of document.querySelectorAll("#units button")) b.setAttribute("aria-pressed", b.dataset.v === S.units);
   const r = S.resort && DATA.resorts.find(x => x.id === S.resort);
   const V = { coming: viewComing, board: viewBoard, how: viewHow };
-  $("#main").replaceChildren(r ? viewResort(r) : (V[S.tab] || viewResults)());
+  $("#main").replaceChildren(r ? (S.model ? viewModel(r, S.model) : viewResort(r)) : (V[S.tab] || viewResults)());
 }
 document.querySelectorAll("nav [data-tab]").forEach(b => b.onclick = () => { S.tab = b.dataset.tab; S.resort = null; location.hash = S.tab === "results" ? "" : "tab=" + S.tab; render(); });
 document.querySelectorAll("#units button").forEach(b => b.onclick = () => { S.units = localStorage.units = b.dataset.v; render(); });

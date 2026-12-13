@@ -11,10 +11,9 @@
 Each is fetched at most every few hours. A forecast line is saved once per issue time, with the
 issue time the site states (so "made the day before" means the same thing as for the models).
 """
-import html, re, urllib.parse
+import html, re
 from datetime import date, datetime, timedelta
 
-from .forecasts import CONSENSUS, MODELS
 from .util import UTC, append_csv, get, iso, load, parse, read_csv, save, tz
 
 SFC_SLUG = {"red": "Red-Mountain", "washington": "Mount-Washington", "whistler": "Whistler-Blackcomb",
@@ -29,6 +28,8 @@ LABELS = {
 }
 EVERY = {"sfc": 6.0, "avcan": 3.0}     # hours between fetches
 STATE = "data/outside_state.json"
+SPOTWX = {"ecmwf": "ecmwf_ifs", "gfs": "gfs_pgrb2_0p25_f", "gem": "gem_glb_15km",
+          "hrdps": "hrdps_continental", "hrrr": "hrrr_wrfprsf"}
 URLS = {}   # resort -> link to Avalanche Canada's current forecast for its region
 RANGES = "data/outside/{}.csv"
 RCOLS = ["issued", "resort", "source", "day", "lo", "hi", "text"]
@@ -202,15 +203,10 @@ def links(cfg):
     out = {}
     for r in cfg["resorts"]:
         lat, lon = r["lat"], r["lon"]
-        # Open-Meteo's chart page for that exact model at the resort (mid-mountain), the same data scored here
+        # SpotWx: point forecast tables, one page per model (robots.txt allows everything)
         zone = "America/Vancouver" if r["tz"].startswith("fixed") else r["tz"]
-        def om(models):
-            return ("https://open-meteo.com/en/docs?" + urllib.parse.urlencode({
-                "latitude": f"{lat:.3f}", "longitude": f"{lon:.3f}", "elevation": r["mid"],
-                "hourly": "snowfall,precipitation,temperature_2m", "models": models,
-                "timezone": zone, "forecast_days": 7}, safe=",/"))
-        L = {k: om(v[0]) for k, v in MODELS.items()}
-        L["mean"] = om(",".join(MODELS[k][0] for k in CONSENSUS))
+        L = {k: (f"https://spotwx.com/products/grib_index.php?model={m}&lat={lat:.5f}&lon={lon:.5f}"
+                 f"&tz={zone}") for k, m in SPOTWX.items()}
         if r["id"] in SFC_SLUG:
             L["sfc"] = f"https://www.snow-forecast.com/resorts/{SFC_SLUG[r['id']]}/6day/mid"
         if r["id"] in AVCAN:
