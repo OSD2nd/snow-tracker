@@ -155,11 +155,16 @@ def _save(month, rows):
 def due(cfg, now, force=False):
     """Resorts whose local time is in the morning reading window now."""
     out = []
+    have = load([now.strftime("%Y-%m"), (now - timedelta(days=1)).strftime("%Y-%m")])
     for r in cfg["resorts"]:
         if r["id"] not in READERS:
             continue
         loc = now.astimezone(tz(r["tz"]))
-        if force or WINDOW[0] <= loc.hour + loc.minute / 60 < WINDOW[1]:
+        hr = loc.hour + loc.minute / 60
+        # GitHub often skips scheduled runs, so if no run landed in the morning, take the day's
+        # report on any later run (resorts post it once in the morning and it stays up all day)
+        late = WINDOW[1] <= hr < 23.5 and (r["id"], loc.date().isoformat()) not in have
+        if force or WINDOW[0] <= hr < WINDOW[1] or late:
             out.append((r, loc.date()))
     return out
 
