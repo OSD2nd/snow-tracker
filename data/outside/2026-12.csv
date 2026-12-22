@@ -235,3 +235,34 @@ issued,resort,source,day,lo,hi,text
 2026-12-20T23:00Z,silverstar,avcan,2026-12-22,5.0,10.0,Mostly cloudy with snow. 5 to 10 cm of new snow. 30 km/h northwest ridgetop wind. Treeline temperature -11 °C.
 2026-12-20T23:00Z,silverstar,avcan,2026-12-23,1.0,3.0,Mix of sun and clouds. 1 to 3 cm of snow. 20 km/h northwest ridgetop wind. Treeline temperature -13 °C.
 2026-12-20T23:00Z,silverstar,avcan,2026-12-24,0.0,0.0,Mostly sunny. 20 km/h west ridgetop wind. Treeline temperature -10 °C.
+2026-12-21T23:00Z,red,avcan,2026-12-22,0.0,5.0,Mostly cloudy. 0 to 5 cm of snow. 10 km/h west ridgetop wind. Treeline temperature -12 °C.
+2026-12-21T23:00Z,red,avcan,2026-12-23,1.0,1.0,Mix of sun and clouds. 1 cm of snow. 10 km/h west ridgetop wind. Treeline temperature -13 °C.
+2026-12-21T23:00Z,red,avcan,2026-12-24,0.0,0.0,Mostly sunny. 30 km/h west ridgetop wind. Treeline temperature -13 °C.
+2026-12-21T23:00Z,red,avcan,2026-12-25,5.0,15.0,Mix of sun and clouds. 5 to 15 cm of snow. 50 km/h southwest ridgetop wind. Treeline temperature -10 °C.
+2026-12-21T23:00Z,washington,avcan,2026-12-22,0.0,0.0,"Clear skies. 10 to 20 km/h northwest ridgetop wind, easing. Treeline temperature -4 °C. Freezing level 400 m."
+2026-12-21T23:00Z,washington,avcan,2026-12-23,0.0,1.0,Becoming cloudy with initial light flurries. 10 to 25 km/h southwest ridgetop wind. Treeline temperature -3 °C. Freezing level 400 m.
+2026-12-21T23:00Z,washington,avcan,2026-12-24,0.0,0.0,"Cloudy with increasing snowfall bringing 15 to 30 total cm of new snow, increasing overnight. 70 to 80 km/h south ridgetop wind. Treeline temperature rising to 0 °C with freezing level to 1300 m."
+2026-12-21T23:00Z,washington,avcan,2026-12-25,40.0,60.0,"Diminishing cloud and isolated flurries after heavy overnight snowfall brings 40 to 60 cm of new snow, with rain below 1000 to 1200 m. 10 to 30 km/h southwest ridgetop wind. Treeline temperature 0 °C. Freezing level 1300 m."
+2026-12-21T23:00Z,whistler,avcan,2026-12-22,0.0,0.0,Clear skies. 25 km/h north ridgetop wind. Treeline temperature -9 °C.
+2026-12-21T23:00Z,whistler,avcan,2026-12-23,0.0,0.0,Sunny. 25 km/h west ridgetop wind. Treeline temperature -7 °C.
+2026-12-21T23:00Z,whistler,avcan,2026-12-24,5.0,5.0,"Cloudy with increasing flurries bringing about 5 cm of new snow, continuing overnight. 40 to 70 km/h southwest ridgetop wind, increasing. Treeline temperature rising to -4 °C with freezing level to 600 m."
+2026-12-21T23:00Z,whistler,avcan,2026-12-25,0.0,0.0,"Cloudy with continuing, easing snowfall bringing 30 to 70 total cm of new snow. 25 to 70 km/h south ridgetop wind, easing. Treeline temperature -3 °C. Freezing level 1000 m."
+2026-12-21T23:00Z,revelstoke,avcan,2026-12-22,0.0,2.0,Partly cloudy with 0 to 2 cm of snow. 10 km/h north ridgetop wind. Treeline temperature -14 °C.
+2026-12-21T23:00Z,revelstoke,avcan,2026-12-23,0.0,0.0,Mix of sun and clouds. 10 km/h northwest ridgetop wind. Treeline temperature -14 °C.
+2026-12-21T23:00Z,revelstoke,avcan,2026-12-24,0.0,0.0,Mostly sunny. 30 km/h west ridgetop wind. Treeline temperature -11 °C.
+2026-12-21T23:00Z,revelstoke,avcan,2026-12-25,2.0,10.0,Mostly cloudy with 2 to 10 cm of snow. 40 km/h southwest ridgetop wind. Treeline temperature -10 °C.
+2026-12-21T23:00Z,kickinghorse,avcan,2026-12-22,0.0,3.0,Partly cloudy. 0 to 3 cm of snow. 10 km/h east ridgetop wind. Treeline temperature -14 °C.
+2026-12-21T23:00Z,kickinghorse,avcan,2026-12-23,0.0,0.0,Mix of sun and clouds. 10 km/h northwest ridgetop wind. Treeline temperature -15 °C.
+2026-12-21T23:00Z,kickinghorse,avcan,2026-12-24,0.0,0.0,Mostly sunny. 30 km/h west ridgetop wind. Treeline temperature -15 °C.
+2026-12-21T23:00Z,kickinghorse,avcan,2026-12-25,1.0,5.0,Mix of sun and clouds. 1 to 5 cm of snow. 50 km/h southwest ridgetop wind. Treeline temperature -11 °C.
+2026-12-21T23:00Z,bigwhite,avcan,2026-12-22,0.0,1.0,Partly cloudy with 0 to 1 cm of snow. 20 km/h northwest ridgetop wind. Treeline temperature -14 °C.
+2026-12-21T23:00Z,bigwhite,avcan,2026-12-23,0.0,0.0,Mostly sunny. 20 km/h northwest ridgetop wind. Treeline temperature -13 °C.
+2026-12-21T23:00Z,bigwhite,avcan,2026-12-24,0.0,0.0,Mostly sunny. 30 km/h southwest ridgetop wind. Treeline temperature -9 °C.
+2026-12-21T23:00Z,bigwhite,avcan,2026-12-25,4.0,5.0,Mostly cloudy with 4 to 5 cm of snow. 60 km/h south ridgetop wind. Treeline temperature -8 °C.
+2026-12-21T23:00Z,silverstar,avcan,2026-12-22,0.0,1.0,Partly cloudy with 0 to 1 cm of snow. 20 km/h northwest ridgetop wind. Treeline temperature -14 °C.
+2026-12-21T23:00Z,silverstar,avcan,2026-12-23,0.0,0.0,Mostly sunny. 20 km/h northwest ridgetop wind. Treeline temperature -13 °C.
+2026-12-21T23:00Z,silverstar,avcan,2026-12-24,0.0,0.0,Mostly sunny. 30 km/h southwest ridgetop wind. Treeline temperature -9 °C.
+2026-12-21T23:00Z,silverstar,avcan,2026-12-25,4.0,5.0,Mostly cloudy with 4 to 5 cm of snow. 60 km/h south ridgetop wind. Treeline temperature -8 °C.
+2026-12-21T23:00Z,lakelouise,avcan,2026-12-23,0.0,0.0,Mostly sunny. 15 km/h northwest ridgetop wind. Treeline temperature -16 C. Freezing level 1400 m.
+2026-12-21T23:00Z,lakelouise,avcan,2026-12-24,0.0,0.0,Mostly sunny. 20 to 35 km/h west ridgetop wind. Treeline temperature -18 to -14 C. Freezing level 1500 m.
+2026-12-21T23:00Z,lakelouise,avcan,2026-12-25,0.0,0.0,Mix of sun and cloud. Winds SW 40km/hr and treeline temperatures -10 to -12C
