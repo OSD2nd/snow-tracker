@@ -388,3 +388,33 @@ issued,resort,source,day,lo,hi,text
 2026-12-25T23:00Z,lakelouise,avcan,2026-12-28,0.0,0.0,Overcast. 40-65 km/h W-SW ridgetop wind. Treeline temperature -9°C.
 2026-12-26T16:00Z,lakelouise,avcan,2026-12-27,0.0,0.0,Mostly cloudy. 1 mm of snow at treeline. 40 km/h southwest ridgetop wind. Treeline temperature -9 C. Freezing level 1400 m.
 2026-12-26T16:00Z,lakelouise,avcan,2026-12-28,0.0,0.0,Mostly cloudy. 40 km/h west-southwest ridgetop wind. Treeline temperature -9 C. Freezing level 1500 m. Mostly clear skies. 35 km/h southwest ridgetop wind. Treeline temperature -11 to -7 C. Freezing level 1500 m.
+2026-12-26T23:00Z,red,avcan,2026-12-27,0.0,8.0,Cloudy with snow. Up to 8 cm of new snow. 40 km/h southwest ridgetop wind. Treeline temperature -6 °C.
+2026-12-26T23:00Z,red,avcan,2026-12-28,0.0,3.0,Cloudy with flurries. Up to 3 cm of new snow. 30 km/h west ridgetop wind. Treeline temperature -8 °C.
+2026-12-26T23:00Z,red,avcan,2026-12-29,0.0,0.0,Mix of sun and clouds. 40 km/h south ridgetop wind. Treeline temperature -2 °C.
+2026-12-26T23:00Z,red,avcan,2026-12-30,0.0,10.0,Mostly cloudy with snow. Up to 10 cm of new snow. 40 km/h south ridgetop wind. Treeline temperature -3 °C.
+2026-12-26T23:00Z,washington,avcan,2026-12-27,5.0,15.0,"Mostly cloudy with 5 to 15 cm of snow. 60 km/h southwest ridgetop wind, with gusts up to 100 km/h. Treeline temperature -2 °C. Freezing level 900 m."
+2026-12-26T23:00Z,washington,avcan,2026-12-28,10.0,20.0,"Cloudy with 10 to 20 cm of snow at treeline, rain below treeline. 60 to 80 km/h south ridgetop wind, with gusts over 100 km/h. Treeline temperature 1 °C. Freezing level 1400 m."
+2026-12-26T23:00Z,washington,avcan,2026-12-29,10.0,35.0,"Mostly cloudy with 10 to 35 cm of snow at treeline, mixed precipitation below treeline. 60 to 90 km/h southeast ridgetop wind. Treeline temperature 0 °C. Freezing level 1300 m."
+2026-12-26T23:00Z,washington,avcan,2026-12-30,2.0,10.0,"Mostly cloudy with 2 to 10 cm of snow at treeline, mixed precipitation below treeline. 40 km/h south ridgetop wind. Treeline temperature 0 °C. Freezing level 1200 m."
+2026-12-26T23:00Z,whistler,avcan,2026-12-27,15.0,30.0,Cloudy with 15 to 30 cm of snow. 60 km/h southwest ridgetop wind. Treeline temperature -6 °C.
+2026-12-26T23:00Z,whistler,avcan,2026-12-28,5.0,10.0,Mostly cloudy with 5 to 10 cm of snow. 50 km/h south ridgetop wind. Treeline temperature -4 °C.
+2026-12-26T23:00Z,whistler,avcan,2026-12-29,20.0,30.0,Mostly cloudy with 20 to 30 cm of snow. 60 km/h south ridgetop wind. Treeline temperature -1 °C. Freezing level 1600 m.
+2026-12-26T23:00Z,whistler,avcan,2026-12-30,5.0,10.0,Partly cloudy with 5 to 10 cm of snow. 40 km/h south ridgetop wind. Treeline temperature -3 °C. Freezing level 1300 m.
+2026-12-26T23:00Z,revelstoke,avcan,2026-12-27,5.0,10.0,"Mostly cloudy with snow. 5 to 10 cm of new snow. 40 to 80 km/h southwest ridgetop wind. Treeline temperature -7 °C. Freezing level 700 m, snow level 100 m."
+2026-12-26T23:00Z,revelstoke,avcan,2026-12-28,0.0,5.0,"Cloudy with snow. 0 to 5 cm of new snow. 30 to 60 km/h southwest ridgetop wind. Treeline temperature -8 °C. Freezing level 600 m, snow level 200 m."
+2026-12-26T23:00Z,revelstoke,avcan,2026-12-29,0.0,0.0,Cloudy. 30 km/h southwest ridgetop wind. Treeline temperature -8 °C. Freezing level 600 m.
+2026-12-26T23:00Z,revelstoke,avcan,2026-12-30,1.0,5.0,"Mostly cloudy with snow. 1 to 5 cm of new snow. 40 km/h south ridgetop wind. Treeline temperature -5 °C. Freezing level 600 m, snow level 100 m."
+2026-12-26T23:00Z,kickinghorse,avcan,2026-12-27,0.0,10.0,Mostly cloudy with snow. Up to 10 cm of new snow. 50 km/h southwest ridgetop wind. Treeline temperature -7 °C.
+2026-12-26T23:00Z,kickinghorse,avcan,2026-12-28,0.0,3.0,Mostly cloudy with flurries. Up to 3 cm of snow. 50 km/h west ridgetop wind. Treeline temperature -9 °C.
+2026-12-26T23:00Z,kickinghorse,avcan,2026-12-29,0.0,0.0,Mostly sunny. 50 km/h southwest ridgetop wind. Treeline temperature -4 °C.
+2026-12-26T23:00Z,kickinghorse,avcan,2026-12-30,0.0,0.0,Mix of sun and clouds. 40 km/h southwest ridgetop wind. Treeline temperature -5 °C.
+2026-12-26T23:00Z,bigwhite,avcan,2026-12-27,0.0,1.0,"Partly cloudy with flurries. 0 to 1 cm of new snow. 40 to 70 km/h southwest ridgetop wind. Treeline temperature -5 °C. Freezing level 700 m, snow level 100 m."
+2026-12-26T23:00Z,bigwhite,avcan,2026-12-28,0.0,2.0,"Partly cloudy with flurries. 0 to 2 cm of new snow. 40 to 70 km/h southwest ridgetop wind. Treeline temperature -5 °C. Freezing level 900 m, snow level 100 m."
+2026-12-26T23:00Z,bigwhite,avcan,2026-12-29,0.0,0.0,Mix of sun and clouds. 70 km/h south ridgetop wind. Treeline temperature -2 °C. Freezing level 1500 m.
+2026-12-26T23:00Z,bigwhite,avcan,2026-12-30,2.0,5.0,"Mostly cloudy with snow. 2 to 5 cm of new snow. 40 km/h south ridgetop wind. Treeline temperature -4 °C. Freezing level 500 m, snow level 100 m."
+2026-12-26T23:00Z,silverstar,avcan,2026-12-27,0.0,1.0,"Partly cloudy with flurries. 0 to 1 cm of new snow. 40 to 70 km/h southwest ridgetop wind. Treeline temperature -5 °C. Freezing level 700 m, snow level 100 m."
+2026-12-26T23:00Z,silverstar,avcan,2026-12-28,0.0,2.0,"Partly cloudy with flurries. 0 to 2 cm of new snow. 40 to 70 km/h southwest ridgetop wind. Treeline temperature -5 °C. Freezing level 900 m, snow level 100 m."
+2026-12-26T23:00Z,silverstar,avcan,2026-12-29,0.0,0.0,Mix of sun and clouds. 70 km/h south ridgetop wind. Treeline temperature -2 °C. Freezing level 1500 m.
+2026-12-26T23:00Z,silverstar,avcan,2026-12-30,2.0,5.0,"Mostly cloudy with snow. 2 to 5 cm of new snow. 40 km/h south ridgetop wind. Treeline temperature -4 °C. Freezing level 500 m, snow level 100 m."
+2026-12-26T23:00Z,lakelouise,avcan,2026-12-27,0.0,0.0,Mostly cloudy. 1 mm of snow at treeline. 40 km/h southwest ridgetop wind. Treeline temperature -9°C. Freezing level 1400 m.
+2026-12-26T23:00Z,lakelouise,avcan,2026-12-28,0.0,0.0,Mostly cloudy. 40 km/h west-southwest ridgetop wind. Treeline temperature -9°C. Freezing level 1500 m. Mostly clear skies. 35 km/h southwest ridgetop wind. Treeline temperature -11 to -7°C. Freezing level 1500 m.
